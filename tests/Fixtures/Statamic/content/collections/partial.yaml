@@ -1,0 +1,6 @@
+title: Partial
+sites:
+  - en
+  - nl
+route:
+  en: 'partial/{slug}'

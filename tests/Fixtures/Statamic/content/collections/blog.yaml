@@ -1,0 +1,9 @@
+title: Blog
+sites:
+  - en
+date: true
+date_behavior:
+  past: public
+  future: private
+mount: blog
+route: '{mount}/{slug}'

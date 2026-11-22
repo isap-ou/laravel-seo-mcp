@@ -1,0 +1,71 @@
+{
+    "name": "isapp/laravel-seo-mcp",
+    "description": "Site connector of the SEO MCP Hub for Laravel: contracts and a token-protected API for the sitemap, page content, HTML and prompts of a site, with a Statamic 6 driver.",
+    "keywords": [
+        "laravel",
+        "mcp",
+        "seo",
+        "geo",
+        "statamic",
+        "laravel-boost"
+    ],
+    "homepage": "https://github.com/isap-ou/laravel-seo-mcp",
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Andrii Trush",
+            "role": "Developer"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/isap-ou/laravel-seo-mcp/issues",
+        "source": "https://github.com/isap-ou/laravel-seo-mcp"
+    },
+    "require": {
+        "php": "^8.2",
+        "laravel/framework": "^12.41.1|^13.0",
+        "spatie/laravel-data": "^4.23"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.14",
+        "laravel/pint": "^1.30",
+        "mitydigital/sitemapamic": "^3.5",
+        "orchestra/testbench": "^10.0|^11.0",
+        "pecotamic/sitemap": "^2.0",
+        "phpunit/phpunit": "^11.0",
+        "statamic/cms": "^6.0"
+    },
+    "suggest": {
+        "laravel/boost": "Loads this package's AI guidelines and skills.",
+        "statamic/cms": "Turns on the Statamic 6 driver. The driver binds the content, HTML and locale contracts."
+    },
+    "autoload": {
+        "psr-4": {
+            "Isapp\\SeoMcp\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Isapp\\SeoMcp\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/phpunit",
+        "analyse": "vendor/bin/phpstan analyse --memory-limit=1G",
+        "format": "vendor/bin/pint",
+        "format:check": "vendor/bin/pint --test"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Isapp\\SeoMcp\\SeoMcpServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

@@ -1,0 +1,6 @@
+title: Releases
+sites:
+  - en
+  - nl
+mount: docs-updates
+route: '{mount}/{slug}'

@@ -1,0 +1,8 @@
+title: News
+sites:
+  - en
+date: true
+date_behavior:
+  past: private
+  future: public
+route: 'news/{slug}'

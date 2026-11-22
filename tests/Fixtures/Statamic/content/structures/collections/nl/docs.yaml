@@ -1,0 +1,8 @@
+tree:
+  -
+    entry: docs-guide-nl
+    children:
+      -
+        entry: docs-setup-nl
+      -
+        entry: docs-updates-nl

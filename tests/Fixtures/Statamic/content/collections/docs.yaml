@@ -1,0 +1,7 @@
+title: Docs
+sites:
+  - en
+  - nl
+structure:
+  max_depth: 3
+route: '{parent_uri}/{slug}'
