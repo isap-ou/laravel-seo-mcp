@@ -7,6 +7,8 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-23
+
 Version 1.1 gives the hub the sitemap, the pages, the page content, the Statamic entry source, the sitemap URL, the keyword markets and the AI visibility data of the site. See "Upgrade from 1.0 to 1.1" in `README.md`.
 
 ### Added
@@ -103,7 +105,8 @@ The project keeps only its data. See "Upgrade from 0.x" in `README.md`.
 - `page-speed-insights` read only the legacy Lighthouse shape (`opportunity` audits and `overallSavingsMs`). On Lighthouse 13 it lost most advice and all savings. Now it reads the insights and `metricSavings`. The legacy fields are a fallback.
 - The Statamic renderer did not reset the request-scoped state between renders. In `ai-readiness-check` sitemap mode, page N got the scoped instances (for example a JSON-LD collector) of page N-1. A check could pass by mistake. Now each render forgets the scoped instances and the configured singletons, and restores the instances from before after the render.
 
-[Unreleased]: https://github.com/isap-ou/laravel-seo-mcp/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/isap-ou/laravel-seo-mcp/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/isap-ou/laravel-seo-mcp/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/isap-ou/laravel-seo-mcp/compare/v0.2.0...v1.0.0
 [0.2.0]: https://github.com/isap-ou/laravel-seo-mcp/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/isap-ou/laravel-seo-mcp/releases/tag/v0.1.0
