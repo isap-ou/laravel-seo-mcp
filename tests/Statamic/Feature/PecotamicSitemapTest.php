@@ -93,6 +93,21 @@ class PecotamicSitemapTest extends StatamicTestCase
         $this->assertNull(app(SitemapUrlMapper::class)->ref('https://example.com/about'));
     }
 
+    public function test_the_url_is_the_sitemap_route_of_the_addon_on_the_app_url(): void
+    {
+        config()->set('pecotamic.sitemap.url', 'sitemap.xml');
+        config()->set('app.url', 'https://www.example.test');
+
+        $this->assertSame('https://www.example.test/sitemap.xml', app(PecotamicSitemapProvider::class)->url());
+    }
+
+    public function test_the_url_is_null_without_a_sitemap_route(): void
+    {
+        config()->set('pecotamic.sitemap.url', null);
+
+        $this->assertNull(app(PecotamicSitemapProvider::class)->url());
+    }
+
     public function test_the_current_site_is_restored(): void
     {
         Site::setCurrent('nl');

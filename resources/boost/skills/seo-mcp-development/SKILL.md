@@ -1,6 +1,6 @@
 ---
 name: seo-mcp-development
-description: "Use when working in a Laravel project that uses isapp/laravel-seo-mcp, the site connector of the SEO MCP Hub. Trigger when the request mentions the SEO MCP Hub, the site connector, SEO_MCP_TOKEN, the /seo-mcp contract API, or the SitemapProvider, ContentProvider, HtmlRenderer, LocaleProvider, PromptProvider, PageContent, SitemapEntry, RenderedHtml, Prompt, BlockRole or AssertsSeoMcpContracts names. Also trigger for the Statamic 6 driver: EntryLocaleResolver, EntryContentExtractor, FieldtypeContentExtractor or SeoResolver. Tasks include implementing and binding the data contracts, building page content DTOs without a locale fallback, adapting the Statamic driver to a site, serving the project prompts, connecting the site to the hub, upgrading from 0.x and testing the contracts with the test kit."
+description: "Use when working in a Laravel project that uses isapp/laravel-seo-mcp, the site connector of the SEO MCP Hub. Trigger when the request mentions the SEO MCP Hub, the site connector, SEO_MCP_TOKEN, the /seo-mcp contract API, or the SitemapProvider, ContentProvider, HtmlRenderer, LocaleProvider, PromptProvider, PageContent, SitemapEntry, RenderedHtml, Prompt, BlockRole, Market, assertMarketsConfig, assertAiVisibilityConfig or AssertsSeoMcpContracts names, or the seo-mcp.markets or seo-mcp.ai_visibility config. Also trigger for the Statamic 6 driver: EntryLocaleResolver, EntryContentExtractor, FieldtypeContentExtractor or SeoResolver. Tasks include implementing and binding the data contracts, building page content DTOs without a locale fallback, adapting the Statamic driver to a site, serving the project prompts, connecting the site to the hub, upgrading from 0.x and testing the contracts with the test kit."
 ---
 
 # Laravel SEO MCP Development
@@ -15,16 +15,17 @@ Use this skill when you do one of these:
 - Bind these contracts in a service provider.
 - Connect the site to the hub (`SEO_MCP_TOKEN`) or check the contract API.
 - Write a contract test with the `AssertsSeoMcpContracts` trait.
-- Change `config/seo-mcp.php`: locales, prompts, roles or the Statamic render.
+- Change `config/seo-mcp.php`: locales, keyword markets, AI visibility data, prompts, roles or the Statamic render.
 - Adapt the Statamic 6 driver to a site: bind an `EntryLocaleResolver`, an `EntryContentExtractor` or a `SeoResolver`.
 - Upgrade a project from 0.x. Version 0.x had an MCP server, tools and commands in the package. Version 1.0 has none of them.
+- Upgrade a project from 1.0 to 1.1: a custom `SitemapProvider` adds `url()`; the keyword markets go in `seo-mcp.markets`; the brand, the competitors and the AI visibility prompts go in `seo-mcp.ai_visibility`.
 
 The full DTO reference is in `references/contracts.md`. Read it before you build a DTO.
 
 ## Install and configure
 
 ```bash
-composer require isapp/laravel-seo-mcp:^1.0
+composer require isapp/laravel-seo-mcp:^1.1
 php artisan vendor:publish --tag=seo-mcp-config
 ```
 
@@ -73,6 +74,12 @@ class AppSitemapProvider implements SitemapProvider
     {
         // The sitemap.xml route uses the same builder.
         return $this->builder->entries();
+    }
+
+    public function url(): ?string
+    {
+        // The public URL of the sitemap file. The hub compares it with the sitemaps in Search Console.
+        return url('sitemap.xml');
     }
 }
 ```
@@ -358,6 +365,20 @@ Rules for a driver part:
 - **No public cache.** The renderer must not write a rendered page to a public page cache.
 - **`renderUrl()` gets only URLs on this site.** The package compares the scheme, host and port with `app.url`. It does this before it calls the renderer.
 
+## Keyword markets
+
+The keyword tools of the hub use the markets in `seo-mcp.markets`. The array key is the language. `countries` (ISO 3166-1 alpha-2, upper case) is required. The first country is the default. `google_ads_language`, `bing_countries`, `autocomplete_countries`, `dataforseo_countries`, `autocomplete_language` and `dataforseo_language_code` are optional overrides. Without markets, the hub uses its own markets. Check the config with `assertMarketsConfig()`.
+
+```php
+'markets' => [
+    'nl' => ['countries' => ['BE', 'NL']],
+],
+```
+
+## AI visibility
+
+The AI visibility tools of the hub read `seo-mcp.ai_visibility`: `brand` (`names`, `domains`), `competitors` (a list of the same shape) and `prompts` (`key => ['prompt', 'language', 'country']`). The hub sends the prompts to OpenAI and Perplexity and finds the brand in the answers. An unknown key is an error. Check it with `assertAiVisibilityConfig()`. These buying questions are not the content prompts of `PromptProvider`.
+
 ## Prompts
 
 The hub tool `get-prompt` reads the prompts of the project through `PromptProvider`.
@@ -381,8 +402,15 @@ The contract API (all JSON, all with the `X-SeoMcp-Token` header):
 | `POST /seo-mcp/render` with `{"ref": {...}}` or `{"url": "..."}` | The `RenderedHtml` DTO with the HTML, or 404. |
 | `GET /seo-mcp/prompts` | `{"prompts": [{"name", "description"}]}` |
 | `GET /seo-mcp/prompts/{name}` | `{"name", "text"}`, or 404. |
+| `POST /seo-mcp/render-batch` with `{"items": [...]}` (1–20 items) | `{"results": [{"status", "page"} or {"status", "message"}]}` in the order of the items. |
+| `POST /seo-mcp/link-status` with `{"urls": [...]}` (1–100 URLs) | `{"results": [{"url", "status_code", "location", "message"}]}`: the app handles a GET of each URL, with no network request. |
+| `GET /seo-mcp/sitemap?locale=&offset=&limit=` | `{"total", "offset", "limit", "entries"}` from `SitemapProvider`. |
+| `GET /seo-mcp/pages?locale=&type=&status=&offset=&limit=` | `{"total", "offset", "limit", "pages"}` from `ContentProvider::list()`. |
+| `GET /seo-mcp/page?type=&id=&locale=` | The `PageContent` DTO, or 404. |
+| `GET /seo-mcp/entry-source?type=&id=&locale=` | `{"ref", "path", "source"}` of a Statamic entry, or 404. 501 without the Statamic driver. |
+| `GET /seo-mcp/project` | `{"sitemap_url", "markets", "ai_visibility"}`: `SitemapProvider::url()`, `seo-mcp.markets` and `seo-mcp.ai_visibility`. |
 
-Each answer has `X-SeoMcp-Protocol: 1.0` and `Cache-Control: no-store, private`. An answer to a request with the right token also has `X-SeoMcp-Client-Version`. The routes are not in the `web` group: no session and no CSRF. A rate limit (`seo-mcp.rate_limit`, default 300 per minute and client IP) also counts wrong tokens.
+Each answer has `X-SeoMcp-Protocol: 1.1` and `Cache-Control: no-store, private`. An answer to a request with the right token also has `X-SeoMcp-Client-Version`. The routes are not in the `web` group: no session and no CSRF. A rate limit (`seo-mcp.rate_limit`, default 300 per minute and client IP) also counts wrong tokens.
 
 To check the API by hand:
 
@@ -438,6 +466,9 @@ class SeoContractsTest extends TestCase
 - `assertSitemapContract()` fails when the sitemap is empty.
 - `assertNoLocaleFallback()` takes a dot path into `PageContent::toArray()`. The path can point into `extra.*` and `blocks.N.fields.*`.
 - `assertHtmlRenderLeavesNoTrace()` needs a ref in another locale than the app locale. A ref in the app locale fails the check.
+- `assertSitemapContract()` also checks that `url()` is `null` or an absolute http(s) URL.
+- `assertMarketsConfig()` checks `seo-mcp.markets`.
+- `assertAiVisibilityConfig()` checks `seo-mcp.ai_visibility`.
 - `assertPromptContract()` checks each listed prompt with `find()` and checks that an unknown name gives `null`.
 
 Then run the tests:
@@ -457,6 +488,11 @@ The contract API gives these answers. The hub shows the message in the tool erro
 | 501 `HtmlRenderer is not bound. Bind an implementation in your service provider.` | The project has no `HtmlRenderer`. | Bind the class in a service provider. |
 | 404 `HTML is not available for <type>/<id>/<locale>` | The renderer returned `null`. The Statamic driver returns `null` for a draft, scheduled or expired entry and for an entry with no URL. | Use a published page with a URL. |
 | 422 `URL is not on this site: <url>` | `render` got a URL with another scheme, host or port than `app.url`. | Use a URL on this site, or check `APP_URL`. |
+| 501 `SitemapProvider is not bound. Bind an implementation in your service provider.` | The project has no `SitemapProvider`. | Bind the class, or install a sitemap addon on a Statamic site. |
+| 501 `ContentProvider is not bound. Bind an implementation in your service provider.` | The project has no `ContentProvider`. | Bind the class in a service provider. |
+| 501 `The entry source needs Statamic 6, but the Statamic driver is not active on this site.` | `entry-source` on a site without Statamic. | None: the route is for Statamic sites only. |
+| 500 `seo-mcp.markets is invalid: ...` | A market in `seo-mcp.markets` has no countries, a country in lower case or a bad override. | Fix the market. `assertMarketsConfig()` names it. |
+| 500 `seo-mcp.ai_visibility is invalid: ...` | `seo-mcp.ai_visibility` has an unknown key (for example a 0.x sub-key), a part that is not an array, an empty prompt, a prompt key longer than 255 characters, a prompt longer than 10 000 characters, a country that is not ISO 3166-1 alpha-2 or a language label longer than 35 characters. | Fix the config. `assertAiVisibilityConfig()` names the place. |
 | 422 `The selected ref.locale is invalid.` | The ref has a locale that is not a site locale from `LocaleProvider`. The comparison is exact: `NL` is not `nl`. | Use a site locale. |
 | 500 `HtmlRenderer returned an invalid result: <messages>` | A `RenderedHtml` failed validation. | Fix the result. Read `references/contracts.md`. |
 | 404 `Prompt not found: <name>` | `PromptProvider::find()` returned `null`. | Add the prompt file, or fix the name. |

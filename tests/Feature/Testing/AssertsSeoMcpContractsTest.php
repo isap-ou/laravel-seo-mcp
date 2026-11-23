@@ -218,6 +218,69 @@ class AssertsSeoMcpContractsTest extends TestCase
         $this->assertNoLocaleFallback(new PageRef('page', '1', 'nl'), 'blocks.0.fields.subtitle');
     }
 
+    public function test_a_sitemap_url_that_is_not_absolute_fails(): void
+    {
+        $this->app->instance(SitemapProvider::class, new FakeSitemapProvider([new SitemapEntry('https://example.test/en/a', null)], '/sitemap.xml'));
+        $this->bindContent();
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('SitemapProvider::url() returned "/sitemap.xml"');
+        $this->assertSitemapContract();
+    }
+
+    public function test_an_absolute_sitemap_url_passes(): void
+    {
+        $this->app->instance(SitemapProvider::class, new FakeSitemapProvider([new SitemapEntry('https://example.test/en/a', null)], 'https://example.test/sitemap.xml'));
+        $this->bindContent();
+
+        $this->assertSitemapContract();
+    }
+
+    public function test_empty_and_valid_markets_pass(): void
+    {
+        $this->assertMarketsConfig();
+
+        config()->set('seo-mcp.markets', ['nl' => ['countries' => ['BE', 'NL'], 'bing_countries' => ['NL']]]);
+
+        $this->assertMarketsConfig();
+    }
+
+    public function test_a_market_with_a_lower_case_country_fails(): void
+    {
+        config()->set('seo-mcp.markets', ['nl' => ['countries' => ['be']]]);
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('Market "nl": The countries.0 field format is invalid.');
+        $this->assertMarketsConfig();
+    }
+
+    public function test_markets_without_language_keys_fail(): void
+    {
+        config()->set('seo-mcp.markets', [['countries' => ['BE']]]);
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('the language as the key');
+        $this->assertMarketsConfig();
+    }
+
+    public function test_the_ai_visibility_config_passes_empty_and_valid(): void
+    {
+        $this->assertAiVisibilityConfig();
+
+        config()->set('seo-mcp.ai_visibility.prompts', ['q' => ['prompt' => 'Which agency?', 'country' => 'BE']]);
+
+        $this->assertAiVisibilityConfig();
+    }
+
+    public function test_an_ai_visibility_prompt_without_text_fails(): void
+    {
+        config()->set('seo-mcp.ai_visibility.prompts', ['q' => ['country' => 'BE']]);
+
+        $this->expectException(AssertionFailedError::class);
+        $this->expectExceptionMessage('seo-mcp.ai_visibility is not valid');
+        $this->assertAiVisibilityConfig();
+    }
+
     public function test_empty_sitemap_fails(): void
     {
         $this->bindSitemap([]);

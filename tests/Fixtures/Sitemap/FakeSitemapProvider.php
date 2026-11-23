@@ -10,7 +10,10 @@ class FakeSitemapProvider implements SitemapProvider
     /**
      * @param  array<int, SitemapEntry>  $entries
      */
-    public function __construct(private array $entries) {}
+    public function __construct(
+        private array $entries,
+        private ?string $url = null,
+    ) {}
 
     /**
      * @return iterable<SitemapEntry>
@@ -18,5 +21,10 @@ class FakeSitemapProvider implements SitemapProvider
     public function entries(): iterable
     {
         return $this->entries;
+    }
+
+    public function url(): ?string
+    {
+        return $this->url;
     }
 }

@@ -94,6 +94,11 @@ class SitemapamicSitemapTest extends StatamicTestCase
         $this->assertSame([], $legacy->alternates);
     }
 
+    public function test_the_url_is_the_sitemap_of_the_default_site(): void
+    {
+        $this->assertSame('http://localhost/sitemap.xml', app(SitemapamicSitemapProvider::class)->url());
+    }
+
     public function test_the_current_site_is_restored(): void
     {
         config()->set('sitemapamic.defaults', ['pages' => ['include' => true, 'frequency' => false, 'priority' => false]]);

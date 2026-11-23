@@ -7,6 +7,21 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+Version 1.1 gives the hub the sitemap, the pages, the page content, the Statamic entry source, the sitemap URL, the keyword markets and the AI visibility data of the site. See "Upgrade from 1.0 to 1.1" in `README.md`.
+
+### Added
+
+- The contract API routes `POST render-batch`, `POST link-status` (the status of internal links through the HTTP kernel of the app, with no network request; the internal requests come from `192.0.2.1`, not from the loopback address), `GET sitemap` (with a `locale` filter), `GET pages`, `GET page`, `GET entry-source` and `GET project`. The hub tools `get-sitemap`, `list-pages`, `get-page-content`, `get-entry-source`, `site-audit`, `ai-readiness-check`, `indexing-status` and `content-gap` call them, and `sitemaps-status` and the keyword tools read `project`. The ref of `page` and `entry-source` is in the query. The protocol version is `1.1`.
+- The method `SitemapProvider::url(): ?string`: the public URL of the sitemap file. The Pecotamic and Sitemapamic adapters implement it.
+- The config key `seo-mcp.markets` with the DTO `Isapp\SeoMcp\Market\Data\Market`: the keyword markets of the site.
+- The config key `seo-mcp.ai_visibility` (brand, competitors, prompts) with the DTO `AiVisibilityProfile`. `GET project` gives it to the AI visibility tools of the hub. The test kit method `assertAiVisibilityConfig()` checks it. A 0.x project removes the old sub-keys of `ai_visibility` (engines, judge, history): an unknown key gives 500 on `project`.
+- The test kit method `assertMarketsConfig()`. `assertSitemapContract()` also checks `url()`.
+
+### Changed
+
+- `RenderedHtml::html` can be empty: a redirect or an error page can have no body. The check needs only the key.
+- **Breaking for a project with its own `SitemapProvider`:** the contract has the new method `url()`. Add it before the update. The owner releases this as a minor version: no other project had its own `SitemapProvider` at the release.
+
 ## [1.0.0] - 2026-11-22
 
 Version 1.0 makes the package the site connector of the SEO MCP Hub. The MCP server and all tools move to the hub.

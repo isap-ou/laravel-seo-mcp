@@ -42,6 +42,65 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Keyword markets
+    |--------------------------------------------------------------------------
+    |
+    | The keyword markets of the site. The hub keyword tools (keyword-ideas,
+    | google-autocomplete, bing-keyword-stats, related-questions) use them for
+    | this site. Without markets, the hub uses its own markets.
+    |
+    | The key is the language: the "language" input of the keyword tools.
+    | "countries" are ISO 3166-1 alpha-2 codes in upper case. The first country
+    | is the default. The other keys are optional overrides for one tool:
+    | "google_ads_language" (a Google Ads language code, default: the language),
+    | "bing_countries", "autocomplete_countries", "dataforseo_countries",
+    | "autocomplete_language" and "dataforseo_language_code".
+    |
+    | Example:
+    |
+    | 'nl' => [
+    |     'countries' => ['BE', 'NL'],
+    | ],
+    |
+    */
+
+    'markets' => [],
+
+    /*
+    |--------------------------------------------------------------------------
+    | AI visibility
+    |--------------------------------------------------------------------------
+    |
+    | The AI visibility tools of the hub (ai-visibility-check,
+    | ai-visibility-report and the weekly ai-visibility-run) use this data.
+    | The hub sends the prompts to OpenAI and Perplexity with web search and
+    | finds the brand and the competitors in the answers. The hub stores the
+    | results of the runs, not this data.
+    |
+    | "brand" and each entry of "competitors" have "names" and "domains". A
+    | name counts as a whole word. A domain also counts for its subdomains.
+    | "prompts" are buying questions. The key of a prompt is its name in the
+    | reports. "country" (ISO 3166-1 alpha-2) is the user location for the AI
+    | engines. "language" is a label of the report only.
+    |
+    | Example:
+    |
+    | 'brand' => ['names' => ['ISAPP'], 'domains' => ['isapp.be']],
+    | 'competitors' => [['names' => ['Other Agency'], 'domains' => ['other.be']]],
+    | 'prompts' => [
+    |     'web-agency-nl' => ['prompt' => 'Welk webbureau in Gent maakt een Laravel-site?', 'language' => 'nl', 'country' => 'BE'],
+    | ],
+    |
+    */
+
+    'ai_visibility' => [
+        'brand' => ['names' => [], 'domains' => []],
+        'competitors' => [],
+        'prompts' => [],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Prompts
     |--------------------------------------------------------------------------
     |

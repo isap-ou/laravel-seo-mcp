@@ -52,7 +52,7 @@ Composer reads it as a VCS repository.
 3. Install the package:
 
     ```bash
-    composer require isapp/laravel-seo-mcp:^1.0
+    composer require isapp/laravel-seo-mcp:^1.1
     ```
 
 The versions are the git tags (`v1.0.0`). Read [CHANGELOG.md](CHANGELOG.md) before you update.
@@ -87,6 +87,8 @@ php artisan vendor:publish --tag=seo-mcp-config
 |---|---|---|
 | `SEO_MCP_TOKEN` | `seo-mcp.token` | The token from the hub. Without a token, the package registers no contract routes. |
 | `SEO_MCP_RATE_LIMIT` | `seo-mcp.rate_limit` | The largest number of contract API requests in one minute from one client IP. Default: `300`. The limit also counts requests with a wrong token. |
+| | `seo-mcp.ai_visibility` | The brand, the competitors and the prompts of the AI visibility tools of the hub. See [AI visibility](#ai-visibility). |
+| | `seo-mcp.markets` | The keyword markets of the site. See [Keyword markets](#keyword-markets). Default: `[]` (the hub uses its own markets). |
 | | `seo-mcp.locales` | The site locales for the default `ConfigLocaleProvider`. Default: `['en']`. The Statamic driver reads the Statamic sites instead. |
 | | `seo-mcp.prompts.path` | The directory of the prompt files for the default `DirectoryPromptProvider`. Default: `resources/seo-mcp/prompts`. |
 | | `seo-mcp.roles` | The role of each project block type. See [The `roles` map](#the-roles-map). |
@@ -103,16 +105,54 @@ Each request must have the header `X-SeoMcp-Token` with the token of `seo-mcp.to
 | `POST /seo-mcp/render` | `{"ref": {"type": "page", "id": "17", "locale": "en"}}` or `{"url": "https://example.com/en/about"}` | The `RenderedHtml` DTO with the HTML. 404 when the renderer returns `null`. |
 | `GET /seo-mcp/prompts` | | `{"prompts": [{"name": "article", "description": "Article prompt"}]}` from `PromptProvider` |
 | `GET /seo-mcp/prompts/{name}` | | `{"name": "article", "text": "..."}`. 404 for an unknown name. |
+| `POST /seo-mcp/render-batch` | `{"items": [{"ref": {...}} or {"url": "..."}, ...]}`, 1 to 20 items | `{"results": [...]}` in the order of the items: `{"status": 200, "page": RenderedHtml}` or `{"status": 404\|422\|500, "message": "..."}`. |
+| `POST /seo-mcp/link-status` | `{"urls": ["https://example.com/en/about", ...]}`, 1 to 100 URLs | `{"results": [{"url", "status_code", "location", "message"}, ...]}` in the order of the URLs. The HTTP kernel of the app handles a GET request of each URL, with no network request. |
+| `GET /seo-mcp/sitemap?locale=&offset=0&limit=200` | | `{"total", "offset", "limit", "entries": [SitemapEntry, ...]}` from `SitemapProvider`. With `locale`, only the entries with a ref in that locale. |
+| `GET /seo-mcp/pages?locale=&type=&status=&offset=0&limit=200` | | `{"total", "offset", "limit", "pages": [PageListItem, ...]}` from `ContentProvider::list()` |
+| `GET /seo-mcp/page?type=page&id=17&locale=en` | | The `PageContent` DTO. 404 when `find()` returns `null`. |
+| `GET /seo-mcp/entry-source?type=pages&id=...&locale=en` | | `{"ref", "path", "source"}`: the source of a Statamic entry. 404 for an unknown entry. 501 without the Statamic driver. |
+| `GET /seo-mcp/project` | | `{"sitemap_url": "https://example.com/sitemap.xml", "markets": [Market, ...], "ai_visibility": {"brand", "competitors", "prompts"}}` |
 
 - Each answer is JSON. An error answer has a `message` key.
-- Each answer has the headers `X-SeoMcp-Protocol` (the API version, now `1.0`) and `Cache-Control: no-store, private`. An answer to a request with the right token also has `X-SeoMcp-Client-Version` (the installed package version).
+- Each answer has the headers `X-SeoMcp-Protocol` (the API version, now `1.1`) and `Cache-Control: no-store, private`. An answer to a request with the right token also has `X-SeoMcp-Client-Version` (the installed package version).
 - Too many requests from one client IP get 429 (`seo-mcp.rate_limit`).
-- `render` gives the HTML as UTF-8 JSON. A byte that is not UTF-8 becomes U+FFFD.
+- `render` and `render-batch` give the HTML as UTF-8 JSON. A byte that is not UTF-8 becomes U+FFFD. `/` and Unicode letters are not escaped. A renderer exception in one `render-batch` item gives that item status 500; the log of the site has the message.
+- `link-status` writes no session: the session driver is `array` during the check. A GET route of the project that changes data is a bug, also for a crawler.
 - `render` with a `url` accepts only URLs with the scheme, host and port of `app.url`. Another URL gets 422.
-- `render` without a bound `HtmlRenderer` gets 501.
+- `render` without a bound `HtmlRenderer` gets 501. `sitemap` without a bound `SitemapProvider`, and `pages` and `page` without a bound `ContentProvider`, get 501 too.
+- `sitemap` and `pages` read all items one time to count the total. `limit` is 1 to 1000 (default 200). `offset` is 0 or more (default 0).
+- The ref of `page` and `entry-source` is in the query, not in the path: an id with `/` breaks a path segment on some web servers.
+- Each item of `pages` has `updated_at`. The hub finds the changed pages with it.
+- The package checks each DTO before it answers. An invalid DTO gets 500 with the cause. An invalid market in `seo-mcp.markets` or invalid data in `seo-mcp.ai_visibility` gives 500 on `project`. Then the hub tools that read `project` fail too (`sitemaps-status`, the keyword tools, the AI visibility tools). Check both keys with the test kit.
+- `project` has no data of its own: `sitemap_url` comes from `SitemapProvider::url()` (null without a bound `SitemapProvider`), `markets` from `seo-mcp.markets`, and `ai_visibility` from `seo-mcp.ai_visibility`.
 - The API never returns `.env` values, config or user data.
 
-The hub of the next releases adds more routes, for example the sitemap and the page content.
+## Keyword markets
+
+The keyword tools of the hub (`keyword-ideas`, `google-autocomplete`, `bing-keyword-stats`, `related-questions`) use the markets of the site. The project keeps them in `seo-mcp.markets`. The hub reads them at each call and does not store them. Without markets, the hub uses its own markets.
+
+```php
+'markets' => [
+    'nl' => [
+        'countries' => ['BE', 'NL'],
+    ],
+    'en' => [
+        'countries' => ['US', 'GB'],
+        'bing_countries' => ['US'],
+    ],
+],
+```
+
+| Key | Use |
+|---|---|
+| (the array key) | The language: the `language` input of the keyword tools. Two or three lower case letters, for example `nl`. |
+| `countries` | Required. ISO 3166-1 alpha-2 codes in upper case. The first country is the default. |
+| `google_ads_language` | The Google Ads language code for `keyword-ideas`. Default: the language. |
+| `bing_countries`, `autocomplete_countries`, `dataforseo_countries` | The countries for one tool. Default: `countries`. |
+| `autocomplete_language` | The language of Google Autocomplete. Default: the language. |
+| `dataforseo_language_code` | The DataForSEO language code of `related-questions`. Default: the language. |
+
+A key that is not in this table is an error. The hub finds the Google Ads language and the geo target of each country in its own tables. A country without a geo target in the hub gives an error in the keyword tool. Check the config with `assertMarketsConfig()` (see [Testing your implementation](#testing-your-implementation)).
 
 ## Prompts
 
@@ -174,6 +214,40 @@ class AppPromptProvider implements PromptProvider
 $this->app->bind(\Isapp\SeoMcp\Prompt\PromptProvider::class, \App\Seo\AppPromptProvider::class);
 ```
 
+## AI visibility
+
+The AI visibility tools of the hub (`ai-visibility-check`, `ai-visibility-report` and the weekly `ai-visibility-run`) send the prompts of the site to OpenAI and Perplexity with web search. They find the brand and the competitors in the answers. The project keeps the data in `seo-mcp.ai_visibility`. The hub reads it at each call and stores only the results of the runs.
+
+```php
+'ai_visibility' => [
+    'brand' => ['names' => ['ISAPP'], 'domains' => ['isapp.be']],
+    'competitors' => [
+        ['names' => ['Other Agency'], 'domains' => ['other.be']],
+    ],
+    'prompts' => [
+        'web-agency-nl' => ['prompt' => 'Welk webbureau in Gent maakt een Laravel-site?', 'language' => 'nl', 'country' => 'BE'],
+    ],
+],
+```
+
+- A name counts as a whole word, without case. A domain also counts for its subdomains and in a cited URL.
+- The key of a prompt is its name in the reports. `country` (ISO 3166-1 alpha-2) is the user location for the AI engines. `language` is a label of the report only.
+- An unknown key is an error. Check the config with `assertAiVisibilityConfig()`.
+- Without prompts, the hub makes no AI visibility run for the site.
+
+## Upgrade from 1.0 to 1.1
+
+Version 1.1 adds the routes `render-batch`, `link-status`, `sitemap`, `pages`, `page`, `entry-source` and `project`, the method `SitemapProvider::url()` and the config keys `seo-mcp.markets` and `seo-mcp.ai_visibility`. The hub tools `get-sitemap`, `list-pages`, `get-page-content`, `get-entry-source`, `site-audit`, `ai-readiness-check`, `indexing-status` (without `urls`) and `content-gap` need them. The AI visibility tools (`ai-visibility-check`, `ai-visibility-report` and the weekly run) read `seo-mcp.ai_visibility` through `project`.
+
+**Breaking for a project with its own `SitemapProvider`:** add the method `url(): ?string`. It returns the public absolute URL of the sitemap that the site submits to search engines, or `null`. The Statamic adapters have it.
+
+Steps:
+
+1. Update the package: `composer require isapp/laravel-seo-mcp:^1.1`.
+2. A project with its own `SitemapProvider`: add `url()`.
+3. Optional: add the keyword markets of the site to `seo-mcp.markets` and the AI visibility data to `seo-mcp.ai_visibility` (publish the config again, or add the keys to the published file).
+4. Deploy and run your contract tests.
+
 ## Upgrade from 0.x
 
 Version 1.0 moves the MCP server and all tools to the SEO MCP Hub. The project keeps only its data.
@@ -183,18 +257,18 @@ Removed:
 - The MCP server class `Isapp\SeoMcp\Server` and all tools. Remove the package server from `routes/ai.php`. If the project has its own MCP server with project tools, it stays.
 - The middleware aliases `seo-mcp.auth` (basic auth) and `seo-mcp.bearer` (tokens and OAuth), the `AccessGate` contract, the Filament and Statamic gates and the Statamic permission `use seo mcp`. A project route that used `seo-mcp.auth` needs its own auth middleware.
 - The commands `seo-mcp:indexing-notify`, `seo-mcp:indexnow-notify`, `seo-mcp:ai-visibility-run`, `seo-mcp:token-issue`, `seo-mcp:token-list` and `seo-mcp:token-revoke`. Remove them from the scheduler and the deploy script.
-  **Caution:** the hub does not run these jobs yet. It gets the IndexNow and Indexing API notifications and the scheduled AI visibility run in a later release. After the upgrade, the project sends no IndexNow or Indexing API pings and makes no AI visibility runs until then. A project that needs them now stays on 0.x for the moment.
-- The config keys `markets`, `geo_targets`, `gsc`, `google`, `google_ads`, `bing`, `pagespeed`, `dataforseo`, `crux`, `indexnow`, `site_audit`, `ai_referrals`, `ai_visibility`, `ai_readiness`, `cloudflare`, `auth`, `tokens` and `oauth`, and their env keys (for example `GSC_SITE_URL`, `GOOGLE_API_CREDENTIALS_JSON`, `MCP_BASIC_AUTH_USER`). The hub keeps the credentials now.
+  **Caution:** the hub does not send the IndexNow and Indexing API notifications yet. It gets them in a later release. After the upgrade, the project sends no IndexNow or Indexing API pings until then. A project that needs them now stays on 0.x for the moment. The hub runs the weekly AI visibility run from 1.1 on (see [AI visibility](#ai-visibility)). The hub does not import the AI visibility history of 0.x.
+- The config keys `markets` (version 1.1 adds a new `markets` key with another shape, see [Keyword markets](#keyword-markets)), `geo_targets`, `gsc`, `google`, `google_ads`, `bing`, `pagespeed`, `dataforseo`, `crux`, `indexnow`, `site_audit`, `ai_referrals`, `ai_visibility` (version 1.1 adds a new `ai_visibility` key with another shape, see [AI visibility](#ai-visibility): keep only `brand`, `competitors` and `prompts`, and remove the other 0.x sub-keys, for example the engines, the judge and the history, or `project` gives 500), `ai_readiness`, `cloudflare`, `auth`, `tokens` and `oauth`, and their env keys (for example `GSC_SITE_URL`, `GOOGLE_API_CREDENTIALS_JSON`, `MCP_BASIC_AUTH_USER`). The hub keeps the credentials now.
 - The view `seo-mcp::oauth.authorize` and the Passport migration for Statamic user ids.
 - The dependencies `laravel/mcp`, `google/apiclient` and `google/apiclient-services`.
 
-Kept without a change: the DTOs, `SitemapProvider`, `ContentProvider`, `HtmlRenderer`, `LocaleProvider`, the Statamic driver contracts and the test kit.
+Kept without a change: the DTOs, `ContentProvider`, `HtmlRenderer`, `LocaleProvider`, the Statamic driver contracts and the test kit. `SitemapProvider` gets the method `url()` in 1.1: see [Upgrade from 1.0 to 1.1](#upgrade-from-10-to-11).
 
 Added: `PromptProvider`, the contract API and `SEO_MCP_TOKEN`.
 
 Steps:
 
-1. Update the package: `composer require isapp/laravel-seo-mcp:^1.0`.
+1. Update the package: `composer require isapp/laravel-seo-mcp:^1.1`. A project with its own `SitemapProvider` also adds `url()` (see [Upgrade from 1.0 to 1.1](#upgrade-from-10-to-11)).
 2. Remove the package server route, the removed middleware and the removed commands from the project.
 3. Remove the removed env keys and the published `config/seo-mcp.php`, or publish the config again.
 4. Move the prompts of the project to `resources/seo-mcp/prompts`, or bind your own `PromptProvider`.
@@ -212,7 +286,7 @@ This is also true for the Statamic driver. The driver has no config for the set 
 
 | Contract | Methods |
 |---|---|
-| `Isapp\SeoMcp\Sitemap\SitemapProvider` | `entries(): iterable<SitemapEntry>` |
+| `Isapp\SeoMcp\Sitemap\SitemapProvider` | `entries(): iterable<SitemapEntry>`, `url(): ?string` (the public URL of the sitemap file, or `null`) |
 | `Isapp\SeoMcp\Content\ContentProvider` | `find(PageRef $ref): ?PageContent`, `list(?string $locale = null, ?string $type = null, ?PageStatus $status = null): iterable<PageListItem>` |
 | `Isapp\SeoMcp\Html\HtmlRenderer` | `renderPage(PageRef $ref): ?RenderedHtml`, `renderUrl(string $url): ?RenderedHtml` |
 | `Isapp\SeoMcp\Locale\LocaleProvider` | `locales(): array` (a `list<string>`). It is always bound. The default reads `seo-mcp.locales`. |
@@ -335,6 +409,11 @@ class AppSitemapProvider implements SitemapProvider
 
         // A pagination URL is not a page. It has no ref.
         yield new SitemapEntry('https://example.com/en/blog?page=2', null);
+    }
+
+    public function url(): ?string
+    {
+        return url('sitemap.xml');
     }
 }
 ```
@@ -540,6 +619,7 @@ The addon can serve `sitemap.xml` from its cache. Then the two can differ until 
 - Another URL, for example a term URL, has `ref = null`.
 - `pecotamic/sitemap` gives no alternates. The adapter of `mitydigital/sitemapamic` keeps an alternate only when its URL is an entry.
 - A URL that occurs a second time is left out.
+- `url()` of the `pecotamic/sitemap` adapter is the origin of `app.url` with `pecotamic.sitemap.url`. It does not use the request, so a proxy does not change it. `url()` of the `mitydigital/sitemapamic` adapter is `sitemap.xml` under the URL of the default Statamic site.
 
 ### HTML render
 
@@ -629,15 +709,27 @@ class SeoContractsTest extends TestCase
     {
         $this->assertPromptContract();
     }
+
+    public function test_markets_config(): void
+    {
+        $this->assertMarketsConfig();
+    }
+
+    public function test_ai_visibility_config(): void
+    {
+        $this->assertAiVisibilityConfig();
+    }
 }
 ```
 
 | Method | What it checks |
 |---|---|
-| `assertSitemapContract()` | The sitemap is not empty. Each entry is a valid `SitemapEntry`. Each URL occurs one time only. Each `ref` is a published page in `ContentProvider::list()`. |
+| `assertSitemapContract()` | The sitemap is not empty. Each entry is a valid `SitemapEntry`. Each URL occurs one time only. Each `ref` is a published page in `ContentProvider::list()`. `url()` is `null` or an absolute http(s) URL. |
 | `assertContentContract(PageRef $ref)` | `find($ref)` returns a valid `PageContent` with the same `ref` and the keys of the content shape. |
 | `assertNoLocaleFallback(PageRef $ref, string $field)` | The field is `""`. The field is a dot path into `toArray()`, for example `title`, `seo.title`, `extra.subtitle` or `blocks.0.fields.title`. |
 | `assertHtmlRenderLeavesNoTrace(PageRef $ref)` | `renderPage($ref)` restores the app locale, the `app.locale` config, the request and the URL. It returns a valid `RenderedHtml` with status code 200. |
+| `assertAiVisibilityConfig()` | `seo-mcp.ai_visibility` has no unknown key, each prompt has a text, and each country is an ISO 3166-1 alpha-2 code. An empty config passes. |
+| `assertMarketsConfig()` | Each market of `seo-mcp.markets` has the language as the key, one or more countries in upper case and valid overrides. An empty config passes. |
 | `assertPromptContract()` | Each listed prompt is a valid `PromptSummary` with a name that occurs one time only. `find()` returns a valid `Prompt` with the same name and a text for each listed name, and `null` for an unknown name. |
 
 - For `assertNoLocaleFallback()`, use a page that has no translation in the locale of the ref.

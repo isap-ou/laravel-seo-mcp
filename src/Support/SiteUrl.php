@@ -59,6 +59,23 @@ class SiteUrl
     }
 
     /**
+     * Check that a URL is absolute with the scheme http or https and a host. Any host passes, also a host with letters
+     * that are not ASCII. A URL with whitespace or a control character does not pass.
+     */
+    public static function isAbsoluteHttp(string $url): bool
+    {
+        if (preg_match('/[\s\p{Cc}]/u', $url) !== 0) {
+            return false;
+        }
+
+        $parts = parse_url($url);
+
+        return \is_array($parts)
+            && \in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+            && ($parts['host'] ?? '') !== '';
+    }
+
+    /**
      * The origin of this site, "scheme://host[:port]", without a slash at the end. Null when "app.url" has no scheme or host.
      */
     public static function origin(): ?string

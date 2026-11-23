@@ -23,12 +23,15 @@ The package groups the code by domain. The namespace follows the path: `src/Cont
 | `src/SeoMcpServiceProvider.php` | The config and the contract routes (only with a token). After the app boots, it turns on the Statamic driver and binds the default `LocaleProvider` and `PromptProvider`. |
 | `routes/contract.php` | The contract API routes. |
 | `src/Http/Middleware` | `AddProtocolHeaders` (JSON request, protocol headers, `no-store`) and `VerifyHubToken` (the token check). |
-| `src/Http/Controllers` | `LocalesController`, `RenderController` and `PromptController`. |
+| `src/Http/Controllers` | `LocalesController`, `RenderController`, `PromptController`, `SitemapController`, `PageController`, `EntrySourceController` and `ProjectController`. `src/Http/Concerns/PagesResults` is the paging of the list routes. |
 | `src/Page/Data` | `PageRef`, `PageStatus`, `Alternate`. |
 | `src/Locale` | `LocaleProvider` and its default `ConfigLocaleProvider`. |
 | `src/Sitemap` | `SitemapProvider` and `SitemapEntry`. |
 | `src/Content` | `ContentProvider` and the content DTOs. |
 | `src/Html` | `HtmlRenderer` and `RenderedHtml`. |
+| `src/AiVisibility` | `ConfigAiVisibility` (reads `seo-mcp.ai_visibility`) and the DTOs `AiVisibilityProfile`, `BrandProfile` and `VisibilityPrompt`. |
+| `src/Links` | `LinkStatusChecker` (the status of URLs through the HTTP kernel of the app) and `LinkStatus`. |
+| `src/Market` | `ConfigMarkets` (reads `seo-mcp.markets`) and the DTO `Market`. |
 | `src/Prompt` | `PromptProvider`, its default `DirectoryPromptProvider` and the DTOs `PromptSummary` and `Prompt`. |
 | `src/Support` | `SiteUrl` (the URLs of this site). |
 | `src/Testing` | The contract test kit `AssertsSeoMcpContracts`. |
@@ -76,7 +79,9 @@ The package test case calls `Http::preventStrayRequests()`. A test must fake eve
 ## Releases
 
 - The package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A version is an annotated git tag `vX.Y.Z`. `composer.json` has no `version` key.
-- From 1.0.0, a breaking change needs a major version. These changes are breaking:
+- From 1.0.0, a breaking change needs a major version. Owner exception (2026-11-23): version 1.1.0 adds the method
+  `SitemapProvider::url()` as a minor version, because isapp.be was the only project with its own `SitemapProvider`.
+  These changes are breaking:
   - a change of a contract method or a DTO property;
   - a contract API route, a request key or an answer key that is removed, renamed or changes its meaning;
   - a config key or an env variable that is removed or renamed;

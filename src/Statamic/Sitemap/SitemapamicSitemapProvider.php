@@ -8,16 +8,26 @@ use Isapp\SeoMcp\Sitemap\Data\SitemapEntry;
 use Isapp\SeoMcp\Sitemap\SitemapProvider;
 use MityDigital\Sitemapamic\Facades\Sitemapamic;
 use MityDigital\Sitemapamic\Models\SitemapamicUrl;
+use Statamic\Facades\Site;
 
 /**
  * Reads the sitemap of the mitydigital/sitemapamic addon.
  *
  * The adapter runs the loaders of the addon in the same way as the addon controller.
  * It gives the URLs that the addon puts in the public sitemap.xml of each site.
+ * The addon serves sitemap.xml under the URL of each Statamic site. url() gives the one of the default site.
  */
 class SitemapamicSitemapProvider implements SitemapProvider
 {
     public function __construct(private SitemapUrlMapper $mapper) {}
+
+    /**
+     * The sitemap.xml of the default Statamic site, for example "https://example.com/sitemap.xml".
+     */
+    public function url(): ?string
+    {
+        return rtrim((string) Site::default()->absoluteUrl(), '/').'/sitemap.xml';
+    }
 
     /**
      * Get the sitemap entries as a generator. A URL that occurs a second time is left out.

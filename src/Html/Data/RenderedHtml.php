@@ -33,4 +33,15 @@ class RenderedHtml extends Data
         public CarbonImmutable $renderedAt,
         public string $html,
     ) {}
+
+    /**
+     * A redirect or an error page can have an empty body. laravel-data infers "required" for a string, and "required"
+     * refuses "". The HTML must only be in the result.
+     *
+     * @return array<string, array<int, string>>
+     */
+    public static function rules(): array
+    {
+        return ['html' => ['present', 'string']];
+    }
 }

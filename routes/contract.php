@@ -2,9 +2,14 @@
 
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
+use Isapp\SeoMcp\Http\Controllers\EntrySourceController;
+use Isapp\SeoMcp\Http\Controllers\LinkStatusController;
 use Isapp\SeoMcp\Http\Controllers\LocalesController;
+use Isapp\SeoMcp\Http\Controllers\PageController;
+use Isapp\SeoMcp\Http\Controllers\ProjectController;
 use Isapp\SeoMcp\Http\Controllers\PromptController;
 use Isapp\SeoMcp\Http\Controllers\RenderController;
+use Isapp\SeoMcp\Http\Controllers\SitemapController;
 use Isapp\SeoMcp\Http\Middleware\AddProtocolHeaders;
 use Isapp\SeoMcp\Http\Middleware\VerifyHubToken;
 
@@ -30,6 +35,13 @@ Route::prefix('seo-mcp')
     ->group(function (): void {
         Route::get('locales', LocalesController::class)->name('locales');
         Route::post('render', RenderController::class)->name('render');
+        Route::post('render-batch', [RenderController::class, 'batch'])->name('render-batch');
+        Route::post('link-status', LinkStatusController::class)->name('link-status');
+        Route::get('sitemap', SitemapController::class)->name('sitemap');
+        Route::get('pages', [PageController::class, 'index'])->name('pages.index');
+        Route::get('page', [PageController::class, 'show'])->name('pages.show');
+        Route::get('entry-source', EntrySourceController::class)->name('entry-source');
+        Route::get('project', ProjectController::class)->name('project');
         Route::get('prompts', [PromptController::class, 'index'])->name('prompts.index');
         Route::get('prompts/{name}', [PromptController::class, 'show'])->name('prompts.show');
     });

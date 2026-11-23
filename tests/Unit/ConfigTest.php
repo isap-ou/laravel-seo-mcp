@@ -13,6 +13,8 @@ class ConfigTest extends TestCase
         $this->assertNull(config('seo-mcp.token'));
         $this->assertSame(resource_path('seo-mcp/prompts'), config('seo-mcp.prompts.path'));
         $this->assertSame([], config('seo-mcp.roles'));
+        $this->assertSame([], config('seo-mcp.markets'));
+        $this->assertSame(['brand' => ['names' => [], 'domains' => []], 'competitors' => [], 'prompts' => []], config('seo-mcp.ai_visibility'));
     }
 
     public function test_config_is_publishable(): void

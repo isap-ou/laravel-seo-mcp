@@ -4,22 +4,28 @@ namespace Isapp\SeoMcp\Testing;
 
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
+use Isapp\SeoMcp\AiVisibility\ConfigAiVisibility;
+use Isapp\SeoMcp\AiVisibility\Data\AiVisibilityProfile;
 use Isapp\SeoMcp\Content\ContentProvider;
 use Isapp\SeoMcp\Content\Data\PageContent;
 use Isapp\SeoMcp\Content\Data\PageListItem;
 use Isapp\SeoMcp\Html\Data\RenderedHtml;
 use Isapp\SeoMcp\Html\HtmlRenderer;
+use Isapp\SeoMcp\Market\ConfigMarkets;
+use Isapp\SeoMcp\Market\Data\Market;
 use Isapp\SeoMcp\Page\Data\PageRef;
 use Isapp\SeoMcp\Prompt\Data\Prompt;
 use Isapp\SeoMcp\Prompt\Data\PromptSummary;
 use Isapp\SeoMcp\Prompt\PromptProvider;
 use Isapp\SeoMcp\Sitemap\Data\SitemapEntry;
 use Isapp\SeoMcp\Sitemap\SitemapProvider;
+use Isapp\SeoMcp\Support\SiteUrl;
 use PHPUnit\Framework\Assert;
 use Spatie\LaravelData\Data;
 
 /**
- * Contract checks for the project implementations of SitemapProvider, ContentProvider, HtmlRenderer and PromptProvider.
+ * Contract checks for the project implementations of SitemapProvider, ContentProvider, HtmlRenderer and PromptProvider,
+ * and for the config "seo-mcp.markets" and "seo-mcp.ai_visibility".
  * Use this trait in a project PHPUnit test case. Each method resolves the bound implementation from the container.
  */
 trait AssertsSeoMcpContracts
@@ -28,9 +34,16 @@ trait AssertsSeoMcpContracts
      * Check the bound SitemapProvider.
      * The sitemap must have one or more entries. Each entry must be a valid SitemapEntry. Each URL must occur one time only.
      * Each entry ref that is not null must be a published page in ContentProvider::list().
+     * url() must return null or an absolute http(s) URL.
      */
     public function assertSitemapContract(): void
     {
+        $sitemapUrl = app(SitemapProvider::class)->url();
+
+        if ($sitemapUrl !== null) {
+            Assert::assertTrue(SiteUrl::isAbsoluteHttp($sitemapUrl), "SitemapProvider::url() returned \"{$sitemapUrl}\". Return an absolute http(s) URL or null.");
+        }
+
         $statuses = [];
 
         foreach (app(ContentProvider::class)->list() as $item) {
@@ -162,6 +175,36 @@ trait AssertsSeoMcpContracts
         }
 
         Assert::assertNull($provider->find('seo-mcp-unknown-prompt-'.bin2hex(random_bytes(4))), 'PromptProvider::find() must return null for an unknown name.');
+    }
+
+    /**
+     * Check "seo-mcp.markets": each market has the language as the key, one or more countries and valid overrides.
+     * An empty config passes: the hub then uses its own markets.
+     */
+    public function assertMarketsConfig(): void
+    {
+        try {
+            $markets = app(ConfigMarkets::class)->markets();
+        } catch (ValidationException $e) {
+            Assert::fail('seo-mcp.markets is not valid: '.implode(' ', Arr::flatten($e->errors())));
+        }
+
+        Assert::assertContainsOnlyInstancesOf(Market::class, $markets);
+    }
+
+    /**
+     * Check "seo-mcp.ai_visibility": the brand, the competitors and the prompts, with no unknown key. A prompt needs a
+     * text, and a country is an ISO 3166-1 alpha-2 code. An empty config passes: then the site has no AI visibility.
+     */
+    public function assertAiVisibilityConfig(): void
+    {
+        try {
+            $profile = app(ConfigAiVisibility::class)->profile();
+        } catch (ValidationException $e) {
+            Assert::fail('seo-mcp.ai_visibility is not valid: '.implode(' ', Arr::flatten($e->errors())));
+        }
+
+        Assert::assertInstanceOf(AiVisibilityProfile::class, $profile);
     }
 
     /**

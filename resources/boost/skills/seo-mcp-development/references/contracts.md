@@ -13,14 +13,15 @@ This file is the source of the contract for the hub too. The hub does not instal
 - The contract API and the test kit call `X::validate($dto->toArray())` as a check. The "Rule" column gives the rules of that check.
 - "No rule" means that the property has `#[WithoutValidation]`. Any value of the PHP type passes, also `""` and `[]`.
 - "Array, can be empty" means that the key must be in the payload. `toArray()` always gives the key.
-- `POST /seo-mcp/render` validates the `RenderedHtml` that it returns.
-- The test kit validates `SitemapEntry`, `PageContent`, `RenderedHtml`, `PromptSummary` and `Prompt`. It does not validate `PageListItem`.
+- Each contract API route validates the DTOs that it returns: `RenderedHtml`, `SitemapEntry`, `PageListItem`, `PageContent` and `Market`.
+- The test kit validates `SitemapEntry`, `PageContent`, `RenderedHtml`, `PromptSummary`, `Prompt` and, with `assertMarketsConfig()`, `Market`. It does not validate `PageListItem`.
 
 ## Contracts
 
 | Contract | Method | Returns |
 |---|---|---|
 | `Isapp\SeoMcp\Sitemap\SitemapProvider` | `entries(): iterable` | `SitemapEntry` objects. |
+| `Isapp\SeoMcp\Sitemap\SitemapProvider` | `url(): ?string` | The public absolute URL of the sitemap file that the site submits to search engines, or `null`. |
 | `Isapp\SeoMcp\Content\ContentProvider` | `find(PageRef $ref): ?PageContent` | The page for the exact ref, or `null`. |
 | `Isapp\SeoMcp\Content\ContentProvider` | `list(?string $locale = null, ?string $type = null, ?PageStatus $status = null): iterable` | `PageListItem` objects. A `null` filter does not filter. |
 | `Isapp\SeoMcp\Html\HtmlRenderer` | `renderPage(PageRef $ref): ?RenderedHtml` | The HTML of the page, or `null`. |
@@ -376,7 +377,7 @@ Example JSON of a `PageContent`:
 | `status` | `PageStatus` | `status` | Required. A `PageStatus` value. |
 | `statusCode` | `int` | `status_code` | Required number. |
 | `renderedAt` | `CarbonImmutable` | `rendered_at` | Required. |
-| `html` | `string` | `html` | Required string. |
+| `html` | `string` | `html` | String, can be empty (a redirect or an error page). The key must be present. |
 
 `POST /seo-mcp/render` returns these keys. The hub tool `get-page-html` adds an `extracted` key with the SEO view of the HTML. It leaves out `html` unless the input has `raw: true`. To get the data without the HTML in your own code, use `$rendered->except('html')->toArray()`.
 
@@ -397,6 +398,33 @@ Example JSON:
 }
 ```
 
+## Market
+
+`Isapp\SeoMcp\Market\Data\Market` is the keyword market of the site in one language. The package builds it from `seo-mcp.markets`: the array key is the language.
+
+| Property | Type | JSON key | Rule |
+|---|---|---|---|
+| `language` | `string` | `language` | Required. Two or three lower case letters, for example `nl`. A key of a market that is not in this table is an error. |
+| `countries` | `list<string>` | `countries` | Required list with one or more items. Each item matches `^[A-Z]{2}$`. |
+| `googleAdsLanguage` | `?string` | `google_ads_language` | Nullable string. `null`: the hub uses the language. |
+| `bingCountries` | `?list<string>` | `bing_countries` | Nullable list. Each item matches `^[A-Z]{2}$`. `null`: `countries`. |
+| `autocompleteCountries` | `?list<string>` | `autocomplete_countries` | Same as `bing_countries`. |
+| `dataforseoCountries` | `?list<string>` | `dataforseo_countries` | Same as `bing_countries`. |
+| `autocompleteLanguage` | `?string` | `autocomplete_language` | Nullable string. `null`: the language. |
+| `dataforseoLanguageCode` | `?string` | `dataforseo_language_code` | Nullable string. `null`: the language. |
+
+## AiVisibilityProfile
+
+`Isapp\SeoMcp\AiVisibility\Data\AiVisibilityProfile` is the AI visibility data of the site, from `seo-mcp.ai_visibility`.
+
+| Property | Type | JSON key | Rule |
+|---|---|---|---|
+| `brand` | `BrandProfile` | `brand` | `{"names": list<string>, "domains": list<string>}`. Both lists must be present and can be empty. |
+| `competitors` | `list<BrandProfile>` | `competitors` | List, can be empty. |
+| `prompts` | `list<VisibilityPrompt>` | `prompts` | List, can be empty. A `VisibilityPrompt` has `key` (string), `prompt` (filled string), `language` (nullable string) and `country` (nullable, `^[A-Z]{2}$`). |
+
+An unknown key in `seo-mcp.ai_visibility`, in `brand`, in a competitor or in a prompt is an error: `project` gives 500.
+
 ## PromptSummary
 
 | Property | Type | JSON key | Rule |
@@ -415,7 +443,7 @@ Example JSON:
 
 The hub calls these routes over HTTPS. Each request has the header `X-SeoMcp-Token`. A missing or wrong token gets 401.
 Each answer is JSON. An error answer has a `message` key.
-Each answer has the headers `X-SeoMcp-Protocol` (`1.0`) and `Cache-Control: no-store, private`. An answer to a request with the right token also has `X-SeoMcp-Client-Version`. Too many requests from one client IP get 429 (`seo-mcp.rate_limit`, default 300 per minute).
+Each answer has the headers `X-SeoMcp-Protocol` (`1.1`) and `Cache-Control: no-store, private`. An answer to a request with the right token also has `X-SeoMcp-Client-Version`. Too many requests from one client IP get 429 (`seo-mcp.rate_limit`, default 300 per minute).
 The hub refuses an answer with another major protocol version.
 
 | Method and path | Request body | Answer |
@@ -424,3 +452,12 @@ The hub refuses an answer with another major protocol version.
 | `POST /seo-mcp/render` | `{"ref": {"type", "id", "locale"}}` or `{"url": "..."}`, not both | `RenderedHtml` with `html`. 404 when the renderer returns `null`. 422 for a URL that is not on `app.url` or a locale that is not a site locale. 501 without a bound `HtmlRenderer`. 500 for an invalid `RenderedHtml`. |
 | `GET /seo-mcp/prompts` | | `{"prompts": [PromptSummary, ...]}` |
 | `GET /seo-mcp/prompts/{name}` | | `Prompt`. 404 for an unknown name. |
+| `POST /seo-mcp/render-batch` | `{"items": [{"ref": {...}} or {"url": "..."}, ...]}`, 1–20 items | `{"results": [...]}` in the order of the items. Each result is `{"status": 200, "page": RenderedHtml}` or `{"status": 404\|422\|500, "message": string}`. The rules of one item are the rules of `render`: an item error does not fail the call. A renderer exception gives status 500 with a fixed message. 422 for 0 or more than 20 items. 501 without a bound `HtmlRenderer`. |
+| `POST /seo-mcp/link-status` | `{"urls": [string, ...]}`, 1–100 URLs | `{"results": [{"url": string, "status_code": ?int, "location": ?string, "message": ?string}, ...]}` in the order of the URLs. The HTTP kernel of the app handles a GET request of each URL as a visitor without cookies, with no network request and no session write. A URL that is not on `app.url` gets `message` and no `status_code`. |
+| `GET /seo-mcp/sitemap?locale=&offset=&limit=` | | `{"total": int, "offset": int, "limit": int, "entries": [SitemapEntry, ...]}`. `limit` 1–1000 (default 200), `offset` 0 or more (default 0). With `locale`, only the entries whose `ref.locale` is the locale; `total` counts after the filter. 501 without a bound `SitemapProvider`. 500 for an invalid entry. |
+| `GET /seo-mcp/pages?locale=&type=&status=&offset=&limit=` | | `{"total", "offset", "limit", "pages": [PageListItem, ...]}`. The paging of `sitemap`. 422 for a locale that is not a site locale or a status that is not a `PageStatus`. 501 without a bound `ContentProvider`. 500 for an invalid item. A caller finds the changed pages by `updated_at`. |
+| `GET /seo-mcp/page?type=&id=&locale=` | | `PageContent`. 404 when `find()` returns `null`. 500 when the page has another ref or is invalid. 501 without a bound `ContentProvider`. |
+| `GET /seo-mcp/entry-source?type=&id=&locale=` | | `{"ref": PageRef, "path": string, "source": string}`: the source of a Statamic entry, rebuilt from the entry data. `path` is relative to the project base path. 404 for an unknown entry. 501 without the Statamic driver. |
+| `GET /seo-mcp/project` | | `{"sitemap_url": ?string, "markets": [Market, ...], "ai_visibility": AiVisibilityProfile}`. `sitemap_url` comes from `SitemapProvider::url()`, `null` without a bound `SitemapProvider`. 500 for an invalid market, a URL that is not absolute or invalid `seo-mcp.ai_visibility`. |
+
+Version 1.1 added `render-batch`, `link-status`, `sitemap`, `pages`, `page`, `entry-source` and `project`. A 1.0 site connector answers them with a 404 from the framework, without `X-SeoMcp-Protocol`.

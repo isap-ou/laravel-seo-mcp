@@ -17,9 +17,10 @@ use Symfony\Component\HttpFoundation\Response;
 class AddProtocolHeaders
 {
     /**
-     * The version of the contract API. A breaking change of the API needs a new major version.
+     * The version of the contract API. A breaking change of the API needs a new major version. A new route needs a new
+     * minor version: 1.1 added render-batch, link-status, sitemap, pages, page, entry-source and project.
      */
-    public const PROTOCOL = '1.0';
+    public const PROTOCOL = '1.1';
 
     /**
      * @param  Closure(Request): Response  $next
