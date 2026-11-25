@@ -29,7 +29,7 @@ class ContractApiTest extends TestCase
         $response = $this->getJson('/seo-mcp/locales');
 
         $response->assertStatus(401)->assertJson(['message' => 'The SEO MCP token is missing or wrong.']);
-        $response->assertHeader('X-SeoMcp-Protocol', '1.1');
+        $response->assertHeader('X-SeoMcp-Protocol', '1.2');
         $response->assertHeaderMissing('X-SeoMcp-Client-Version');
     }
 
@@ -48,7 +48,7 @@ class ContractApiTest extends TestCase
 
         $this->getJson('/seo-mcp/locales', ['X-SeoMcp-Token' => self::TOKEN])
             ->assertStatus(429)
-            ->assertHeader('X-SeoMcp-Protocol', '1.1');
+            ->assertHeader('X-SeoMcp-Protocol', '1.2');
     }
 
     public function test_html_with_invalid_utf8_is_still_json(): void
@@ -245,7 +245,7 @@ class ContractApiTest extends TestCase
 
     private function assertProtocolHeaders(TestResponse $response): void
     {
-        $response->assertHeader('X-SeoMcp-Protocol', '1.1');
+        $response->assertHeader('X-SeoMcp-Protocol', '1.2');
         $this->assertNotEmpty($response->headers->get('X-SeoMcp-Client-Version'));
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
     }

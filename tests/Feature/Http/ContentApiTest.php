@@ -47,7 +47,7 @@ class ContentApiTest extends TestCase
         $response->assertOk()->assertJson(['total' => 1500, 'offset' => 1000, 'limit' => 200]);
         $this->assertCount(200, $response->json('entries'));
         $this->assertSame('https://example.test/p/1000', $response->json('entries.0.url'));
-        $response->assertHeader('X-SeoMcp-Protocol', '1.1');
+        $response->assertHeader('X-SeoMcp-Protocol', '1.2');
     }
 
     public function test_the_sitemap_gives_the_entry_shape(): void

@@ -55,7 +55,7 @@ class ProjectApiTest extends TestCase
             ],
             'ai_visibility' => ['brand' => ['names' => [], 'domains' => []], 'competitors' => [], 'prompts' => []],
         ]);
-        $response->assertHeader('X-SeoMcp-Protocol', '1.1');
+        $response->assertHeader('X-SeoMcp-Protocol', '1.2');
     }
 
     public function test_without_a_sitemap_provider_and_markets_it_gives_null_and_an_empty_list(): void

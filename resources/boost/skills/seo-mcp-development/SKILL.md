@@ -19,13 +19,14 @@ Use this skill when you do one of these:
 - Adapt the Statamic 6 driver to a site: bind an `EntryLocaleResolver`, an `EntryContentExtractor` or a `SeoResolver`.
 - Upgrade a project from 0.x. Version 0.x had an MCP server, tools and commands in the package. Version 1.0 has none of them.
 - Upgrade a project from 1.0 to 1.1: a custom `SitemapProvider` adds `url()`; the keyword markets go in `seo-mcp.markets`; the brand, the competitors and the AI visibility prompts go in `seo-mcp.ai_visibility`.
+- Upgrade a project from 1.1 to 1.2: only the package update. Version 1.2 serves the IndexNow key file `/{key}.txt` (the key derives from `SEO_MCP_TOKEN`). Check that no web server rule answers `*.txt` from the disk before Laravel.
 
 The full DTO reference is in `references/contracts.md`. Read it before you build a DTO.
 
 ## Install and configure
 
 ```bash
-composer require isapp/laravel-seo-mcp:^1.1
+composer require isapp/laravel-seo-mcp:^1.2
 php artisan vendor:publish --tag=seo-mcp-config
 ```
 
@@ -410,7 +411,7 @@ The contract API (all JSON, all with the `X-SeoMcp-Token` header):
 | `GET /seo-mcp/entry-source?type=&id=&locale=` | `{"ref", "path", "source"}` of a Statamic entry, or 404. 501 without the Statamic driver. |
 | `GET /seo-mcp/project` | `{"sitemap_url", "markets", "ai_visibility"}`: `SitemapProvider::url()`, `seo-mcp.markets` and `seo-mcp.ai_visibility`. |
 
-Each answer has `X-SeoMcp-Protocol: 1.1` and `Cache-Control: no-store, private`. An answer to a request with the right token also has `X-SeoMcp-Client-Version`. The routes are not in the `web` group: no session and no CSRF. A rate limit (`seo-mcp.rate_limit`, default 300 per minute and client IP) also counts wrong tokens.
+Each answer has `X-SeoMcp-Protocol: 1.2` and `Cache-Control: no-store, private`. An answer to a request with the right token also has `X-SeoMcp-Client-Version`. The routes are not in the `web` group: no session and no CSRF. A rate limit (`seo-mcp.rate_limit`, default 300 per minute and client IP) also counts wrong tokens.
 
 To check the API by hand:
 

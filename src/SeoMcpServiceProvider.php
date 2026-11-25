@@ -26,6 +26,8 @@ class SeoMcpServiceProvider extends ServiceProvider
         // Without a token, the hub cannot call the project. Then the package registers no contract routes.
         if ((string) config('seo-mcp.token') !== '') {
             $this->loadRoutesFrom(__DIR__.'/../routes/contract.php');
+            // The IndexNow key file of the hub submissions (protocol 1.2).
+            $this->loadRoutesFrom(__DIR__.'/../routes/indexnow.php');
         }
 
         // This callback runs after all providers boot. Each binding in it uses bindIf.

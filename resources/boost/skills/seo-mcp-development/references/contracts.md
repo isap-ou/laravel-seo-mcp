@@ -443,7 +443,7 @@ An unknown key in `seo-mcp.ai_visibility`, in `brand`, in a competitor or in a p
 
 The hub calls these routes over HTTPS. Each request has the header `X-SeoMcp-Token`. A missing or wrong token gets 401.
 Each answer is JSON. An error answer has a `message` key.
-Each answer has the headers `X-SeoMcp-Protocol` (`1.1`) and `Cache-Control: no-store, private`. An answer to a request with the right token also has `X-SeoMcp-Client-Version`. Too many requests from one client IP get 429 (`seo-mcp.rate_limit`, default 300 per minute).
+Each answer has the headers `X-SeoMcp-Protocol` (`1.2`) and `Cache-Control: no-store, private`. An answer to a request with the right token also has `X-SeoMcp-Client-Version`. Too many requests from one client IP get 429 (`seo-mcp.rate_limit`, default 300 per minute).
 The hub refuses an answer with another major protocol version.
 
 | Method and path | Request body | Answer |
@@ -461,3 +461,5 @@ The hub refuses an answer with another major protocol version.
 | `GET /seo-mcp/project` | | `{"sitemap_url": ?string, "markets": [Market, ...], "ai_visibility": AiVisibilityProfile}`. `sitemap_url` comes from `SitemapProvider::url()`, `null` without a bound `SitemapProvider`. 500 for an invalid market, a URL that is not absolute or invalid `seo-mcp.ai_visibility`. |
 
 Version 1.1 added `render-batch`, `link-status`, `sitemap`, `pages`, `page`, `entry-source` and `project`. A 1.0 site connector answers them with a 404 from the framework, without `X-SeoMcp-Protocol`.
+
+Version 1.2 added the IndexNow key file `GET /{key}.txt` at the site root: no prefix, no token check, the rate limit, `text/plain`, `Cache-Control: no-store, private`. The key is `hash_hmac('sha256', 'indexnow', SEO_MCP_TOKEN)` (64 lower case hex characters, `Isapp\SeoMcp\IndexNow\IndexNowKey`). The hub derives the same key. The route exists only when the token is set. It takes a key of 64 hex characters and answers only the key of the current token (404 for another key), so it works with a cached route file.
