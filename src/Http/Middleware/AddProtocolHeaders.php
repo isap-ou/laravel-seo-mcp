@@ -19,9 +19,10 @@ class AddProtocolHeaders
     /**
      * The version of the contract API. A breaking change of the API needs a new major version. A new route needs a new
      * minor version: 1.1 added render-batch, link-status, sitemap, pages, page, entry-source and project. 1.2 added the
-     * IndexNow key file at the site root (routes/indexnow.php).
+     * IndexNow key file at the site root (routes/indexnow.php). 1.3 added "profiles" and "description" to the brand of
+     * project.
      */
-    public const PROTOCOL = '1.2';
+    public const PROTOCOL = '1.3';
 
     /**
      * @param  Closure(Request): Response  $next

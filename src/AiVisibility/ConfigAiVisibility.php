@@ -4,11 +4,12 @@ namespace Isapp\SeoMcp\AiVisibility;
 
 use Illuminate\Validation\ValidationException;
 use Isapp\SeoMcp\AiVisibility\Data\AiVisibilityProfile;
+use Isapp\SeoMcp\Support\SiteUrl;
 
 /**
  * Reads the AI visibility data of the site from "seo-mcp.ai_visibility": the brand, the competitors and the prompts.
  * The key of a prompt is the key of its entry. A country is turned to upper case, as in package 0.x. An unknown key is
- * an error: a typo would else drop a value without a word.
+ * an error: a typo would else drop a value without a word. Only the brand accepts "profiles" and "description".
  */
 class ConfigAiVisibility
 {
@@ -25,13 +26,13 @@ class ConfigAiVisibility
 
         $this->assertKeys('seo-mcp.ai_visibility', $config, ['brand', 'competitors', 'prompts']);
         $brand = $this->section('seo-mcp.ai_visibility.brand', $config['brand'] ?? null);
-        $this->assertKeys('seo-mcp.ai_visibility.brand', $brand, ['names', 'domains']);
+        $this->assertKeys('seo-mcp.ai_visibility.brand', $brand, ['names', 'domains', 'profiles', 'description']);
         $competitors = [];
 
         foreach ($this->section('seo-mcp.ai_visibility.competitors', $config['competitors'] ?? null) as $index => $competitor) {
             $competitor = $this->section("seo-mcp.ai_visibility.competitors.{$index}", $competitor);
             $this->assertKeys("seo-mcp.ai_visibility.competitors.{$index}", $competitor, ['names', 'domains']);
-            $competitors[] = ['names' => $competitor['names'] ?? [], 'domains' => $competitor['domains'] ?? []];
+            $competitors[] = ['names' => $competitor['names'] ?? [], 'domains' => $competitor['domains'] ?? [], 'profiles' => [], 'description' => null];
         }
 
         $prompts = [];
@@ -53,7 +54,12 @@ class ConfigAiVisibility
         }
 
         $payload = [
-            'brand' => ['names' => $brand['names'] ?? [], 'domains' => $brand['domains'] ?? []],
+            'brand' => [
+                'names' => $brand['names'] ?? [],
+                'domains' => $brand['domains'] ?? [],
+                'profiles' => $this->profiles($brand['profiles'] ?? null),
+                'description' => $this->description($brand['description'] ?? null),
+            ],
             'competitors' => $competitors,
             'prompts' => $prompts,
         ];
@@ -67,6 +73,50 @@ class ConfigAiVisibility
         }
 
         return AiVisibilityProfile::from($payload);
+    }
+
+    /**
+     * The official profile URLs of the brand, trimmed. Each one is an absolute http(s) URL.
+     *
+     * @return array<array-key, mixed>
+     *
+     * @throws ValidationException When the value is not a list of absolute http(s) URLs.
+     */
+    private function profiles(mixed $value): array
+    {
+        $profiles = $this->section('seo-mcp.ai_visibility.brand.profiles', $value);
+
+        foreach ($profiles as $index => $profile) {
+            $profile = \is_string($profile) ? trim($profile) : null;
+
+            if ($profile === null || ! SiteUrl::isAbsoluteHttp($profile)) {
+                throw ValidationException::withMessages(['ai_visibility' => "seo-mcp.ai_visibility.brand.profiles.{$index} must be an absolute http(s) URL."]);
+            }
+
+            $profiles[$index] = $profile;
+        }
+
+        return $profiles;
+    }
+
+    /**
+     * The brand description, trimmed. An empty description gives null.
+     *
+     * @throws ValidationException When the value is not null and not a string.
+     */
+    private function description(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        if (! \is_string($value)) {
+            throw ValidationException::withMessages(['ai_visibility' => 'seo-mcp.ai_visibility.brand.description must be a string.']);
+        }
+
+        $value = trim($value);
+
+        return $value === '' ? null : $value;
     }
 
     /**

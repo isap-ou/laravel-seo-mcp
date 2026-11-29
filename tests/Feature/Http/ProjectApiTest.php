@@ -53,9 +53,9 @@ class ProjectApiTest extends TestCase
                     'dataforseo_language_code' => 'en',
                 ],
             ],
-            'ai_visibility' => ['brand' => ['names' => [], 'domains' => []], 'competitors' => [], 'prompts' => []],
+            'ai_visibility' => ['brand' => ['names' => [], 'domains' => [], 'profiles' => [], 'description' => null], 'competitors' => [], 'prompts' => []],
         ]);
-        $response->assertHeader('X-SeoMcp-Protocol', '1.2');
+        $response->assertHeader('X-SeoMcp-Protocol', '1.3');
     }
 
     public function test_without_a_sitemap_provider_and_markets_it_gives_null_and_an_empty_list(): void
@@ -63,7 +63,7 @@ class ProjectApiTest extends TestCase
         $this->project()->assertOk()->assertExactJson([
             'sitemap_url' => null,
             'markets' => [],
-            'ai_visibility' => ['brand' => ['names' => [], 'domains' => []], 'competitors' => [], 'prompts' => []],
+            'ai_visibility' => ['brand' => ['names' => [], 'domains' => [], 'profiles' => [], 'description' => null], 'competitors' => [], 'prompts' => []],
         ]);
     }
 
@@ -125,6 +125,55 @@ class ProjectApiTest extends TestCase
                 ['key' => 'plain', 'prompt' => 'Which Laravel agency?', 'language' => null, 'country' => null],
             ],
         ]]);
+    }
+
+    public function test_it_gives_the_brand_profiles_and_the_description(): void
+    {
+        config()->set('seo-mcp.ai_visibility', [
+            'brand' => [
+                'names' => ['ISAPP'],
+                'domains' => ['isapp.be'],
+                'profiles' => [' https://www.linkedin.com/company/isapp ', 'https://clutch.co/profile/isapp'],
+                'description' => '  Web agency in Ghent that builds Laravel sites.  ',
+            ],
+            'competitors' => [['names' => ['Other'], 'domains' => ['other.be']]],
+        ]);
+
+        $this->project()->assertOk()->assertJson(['ai_visibility' => [
+            'brand' => [
+                'names' => ['ISAPP'],
+                'domains' => ['isapp.be'],
+                'profiles' => ['https://www.linkedin.com/company/isapp', 'https://clutch.co/profile/isapp'],
+                'description' => 'Web agency in Ghent that builds Laravel sites.',
+            ],
+            'competitors' => [['names' => ['Other'], 'domains' => ['other.be'], 'profiles' => [], 'description' => null]],
+        ]]);
+    }
+
+    public function test_an_empty_description_gives_null(): void
+    {
+        config()->set('seo-mcp.ai_visibility.brand', ['names' => ['ISAPP'], 'domains' => [], 'description' => '  ']);
+
+        $this->project()->assertOk()->assertJson(['ai_visibility' => ['brand' => ['description' => null]]]);
+    }
+
+    public function test_invalid_brand_profiles_or_description_get_500(): void
+    {
+        config()->set('seo-mcp.ai_visibility.brand', ['names' => ['ISAPP'], 'domains' => [], 'profiles' => ['linkedin.com/company/isapp']]);
+        $this->project()->assertStatus(500)->assertJson(['message' => 'seo-mcp.ai_visibility is invalid: seo-mcp.ai_visibility.brand.profiles.0 must be an absolute http(s) URL.']);
+
+        config()->set('seo-mcp.ai_visibility.brand', ['names' => ['ISAPP'], 'domains' => [], 'profiles' => 'https://www.linkedin.com/company/isapp']);
+        $this->project()->assertStatus(500)->assertJson(['message' => 'seo-mcp.ai_visibility is invalid: seo-mcp.ai_visibility.brand.profiles must be an array.']);
+
+        config()->set('seo-mcp.ai_visibility.brand', ['names' => ['ISAPP'], 'domains' => [], 'description' => str_repeat('a', 301)]);
+        $this->project()->assertStatus(500)->assertJson(['message' => 'seo-mcp.ai_visibility is invalid: seo-mcp.ai_visibility: The brand.description field must not be greater than 300 characters.']);
+
+        config()->set('seo-mcp.ai_visibility.brand', ['names' => ['ISAPP'], 'domains' => [], 'description' => ['Web agency']]);
+        $this->project()->assertStatus(500)->assertJson(['message' => 'seo-mcp.ai_visibility is invalid: seo-mcp.ai_visibility.brand.description must be a string.']);
+
+        config()->set('seo-mcp.ai_visibility.brand', ['names' => ['ISAPP'], 'domains' => []]);
+        config()->set('seo-mcp.ai_visibility.competitors', [['names' => ['Other'], 'profiles' => ['https://other.be']]]);
+        $this->project()->assertStatus(500)->assertJson(['message' => 'seo-mcp.ai_visibility is invalid: seo-mcp.ai_visibility.competitors.0: the key "profiles" is unknown.']);
     }
 
     public function test_invalid_ai_visibility_data_gets_500(): void

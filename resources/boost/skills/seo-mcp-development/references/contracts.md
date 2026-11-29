@@ -419,8 +419,8 @@ Example JSON:
 
 | Property | Type | JSON key | Rule |
 |---|---|---|---|
-| `brand` | `BrandProfile` | `brand` | `{"names": list<string>, "domains": list<string>}`. Both lists must be present and can be empty. |
-| `competitors` | `list<BrandProfile>` | `competitors` | List, can be empty. |
+| `brand` | `BrandProfile` | `brand` | `{"names": list<string>, "domains": list<string>, "profiles": list<string>, "description": ?string}`. The lists must be present and can be empty. `profiles` (1.3) is a list of absolute http(s) URLs. `description` (1.3) is a trimmed string of 300 characters at most, or `null`. |
+| `competitors` | `list<BrandProfile>` | `competitors` | List, can be empty. A competitor has `profiles: []` and `description: null`: the config of a competitor takes only `names` and `domains`. |
 | `prompts` | `list<VisibilityPrompt>` | `prompts` | List, can be empty. A `VisibilityPrompt` has `key` (string), `prompt` (filled string), `language` (nullable string) and `country` (nullable, `^[A-Z]{2}$`). |
 
 An unknown key in `seo-mcp.ai_visibility`, in `brand`, in a competitor or in a prompt is an error: `project` gives 500.
@@ -443,7 +443,7 @@ An unknown key in `seo-mcp.ai_visibility`, in `brand`, in a competitor or in a p
 
 The hub calls these routes over HTTPS. Each request has the header `X-SeoMcp-Token`. A missing or wrong token gets 401.
 Each answer is JSON. An error answer has a `message` key.
-Each answer has the headers `X-SeoMcp-Protocol` (`1.2`) and `Cache-Control: no-store, private`. An answer to a request with the right token also has `X-SeoMcp-Client-Version`. Too many requests from one client IP get 429 (`seo-mcp.rate_limit`, default 300 per minute).
+Each answer has the headers `X-SeoMcp-Protocol` (`1.3`) and `Cache-Control: no-store, private`. An answer to a request with the right token also has `X-SeoMcp-Client-Version`. Too many requests from one client IP get 429 (`seo-mcp.rate_limit`, default 300 per minute).
 The hub refuses an answer with another major protocol version.
 
 | Method and path | Request body | Answer |
@@ -463,3 +463,5 @@ The hub refuses an answer with another major protocol version.
 Version 1.1 added `render-batch`, `link-status`, `sitemap`, `pages`, `page`, `entry-source` and `project`. A 1.0 site connector answers them with a 404 from the framework, without `X-SeoMcp-Protocol`.
 
 Version 1.2 added the IndexNow key file `GET /{key}.txt` at the site root: no prefix, no token check, the rate limit, `text/plain`, `Cache-Control: no-store, private`. The key is `hash_hmac('sha256', 'indexnow', SEO_MCP_TOKEN)` (64 lower case hex characters, `Isapp\SeoMcp\IndexNow\IndexNowKey`). The hub derives the same key. The route exists only when the token is set. It takes a key of 64 hex characters and answers only the key of the current token (404 for another key), so it works with a cached route file.
+
+Version 1.3 added `profiles` and `description` to the brand of `GET /seo-mcp/project`. A 1.1 or 1.2 site connector does not send them. The hub uses the defaults (`[]` and `null`).

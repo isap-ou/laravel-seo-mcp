@@ -7,6 +7,14 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-28
+
+Version 1.3 lets the project send the official profiles and a short description of its brand. See "Upgrade from 1.2 to 1.3" in `README.md`.
+
+### Added
+
+- The optional keys `profiles` (absolute http(s) URLs) and `description` (300 characters at most) in `seo-mcp.ai_visibility.brand`. `GET /seo-mcp/project` returns them for the brand, and `[]` and `null` for each competitor. The hub `ai-readiness-check` compares the profiles with the `sameAs` list of the home page Organization JSON-LD, and the hub judge uses the description to find the brand in an answer. A competitor accepts only `names` and `domains`. The protocol version is `1.3`.
+
 ## [1.2.0] - 2026-11-24
 
 Version 1.2 lets the hub send the changed pages of the site to IndexNow (Bing, Yandex, Seznam and the other IndexNow engines). See "Upgrade from 1.1 to 1.2" in `README.md`.
@@ -113,7 +121,8 @@ The project keeps only its data. See "Upgrade from 0.x" in `README.md`.
 - `page-speed-insights` read only the legacy Lighthouse shape (`opportunity` audits and `overallSavingsMs`). On Lighthouse 13 it lost most advice and all savings. Now it reads the insights and `metricSavings`. The legacy fields are a fallback.
 - The Statamic renderer did not reset the request-scoped state between renders. In `ai-readiness-check` sitemap mode, page N got the scoped instances (for example a JSON-LD collector) of page N-1. A check could pass by mistake. Now each render forgets the scoped instances and the configured singletons, and restores the instances from before after the render.
 
-[Unreleased]: https://github.com/isap-ou/laravel-seo-mcp/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/isap-ou/laravel-seo-mcp/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/isap-ou/laravel-seo-mcp/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/isap-ou/laravel-seo-mcp/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/isap-ou/laravel-seo-mcp/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/isap-ou/laravel-seo-mcp/compare/v0.2.0...v1.0.0

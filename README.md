@@ -52,7 +52,7 @@ Composer reads it as a VCS repository.
 3. Install the package:
 
     ```bash
-    composer require isapp/laravel-seo-mcp:^1.2
+    composer require isapp/laravel-seo-mcp:^1.3
     ```
 
 The versions are the git tags (`v1.0.0`). Read [CHANGELOG.md](CHANGELOG.md) before you update.
@@ -111,11 +111,11 @@ Each request must have the header `X-SeoMcp-Token` with the token of `seo-mcp.to
 | `GET /seo-mcp/pages?locale=&type=&status=&offset=0&limit=200` | | `{"total", "offset", "limit", "pages": [PageListItem, ...]}` from `ContentProvider::list()` |
 | `GET /seo-mcp/page?type=page&id=17&locale=en` | | The `PageContent` DTO. 404 when `find()` returns `null`. |
 | `GET /seo-mcp/entry-source?type=pages&id=...&locale=en` | | `{"ref", "path", "source"}`: the source of a Statamic entry. 404 for an unknown entry. 501 without the Statamic driver. |
-| `GET /seo-mcp/project` | | `{"sitemap_url": "https://example.com/sitemap.xml", "markets": [Market, ...], "ai_visibility": {"brand", "competitors", "prompts"}}` |
+| `GET /seo-mcp/project` | | `{"sitemap_url": "https://example.com/sitemap.xml", "markets": [Market, ...], "ai_visibility": {"brand", "competitors", "prompts"}}`. Each brand and competitor has `names`, `domains`, `profiles` and `description` (1.3). |
 | `GET /{key}.txt` (site root, no token) | | The IndexNow key as `text/plain`. See [IndexNow](#indexnow). |
 
 - Each answer of a `/seo-mcp` route is JSON. An error answer has a `message` key.
-- Each answer of a `/seo-mcp` route has the headers `X-SeoMcp-Protocol` (the API version, now `1.2`) and `Cache-Control: no-store, private`. An answer to a request with the right token also has `X-SeoMcp-Client-Version` (the installed package version).
+- Each answer of a `/seo-mcp` route has the headers `X-SeoMcp-Protocol` (the API version, now `1.3`) and `Cache-Control: no-store, private`. An answer to a request with the right token also has `X-SeoMcp-Client-Version` (the installed package version).
 - Too many requests from one client IP get 429 (`seo-mcp.rate_limit`).
 - `render` and `render-batch` give the HTML as UTF-8 JSON. A byte that is not UTF-8 becomes U+FFFD. `/` and Unicode letters are not escaped. A renderer exception in one `render-batch` item gives that item status 500; the log of the site has the message.
 - `link-status` writes no session: the session driver is `array` during the check. A GET route of the project that changes data is a bug, also for a crawler.
@@ -221,7 +221,12 @@ The AI visibility tools of the hub (`ai-visibility-check`, `ai-visibility-report
 
 ```php
 'ai_visibility' => [
-    'brand' => ['names' => ['ISAPP'], 'domains' => ['isapp.be']],
+    'brand' => [
+        'names' => ['ISAPP'],
+        'domains' => ['isapp.be'],
+        'profiles' => ['https://www.linkedin.com/company/isapp'],
+        'description' => 'Web agency in Ghent that builds Laravel sites.',
+    ],
     'competitors' => [
         ['names' => ['Other Agency'], 'domains' => ['other.be']],
     ],
@@ -231,7 +236,11 @@ The AI visibility tools of the hub (`ai-visibility-check`, `ai-visibility-report
 ],
 ```
 
-- A name counts as a whole word, without case. A domain also counts for its subdomains and in a cited URL.
+- A name counts as a whole word, without case. A domain also counts for its subdomains and in a cited URL. Put the other spellings of the brand in `names` too.
+- `profiles` (optional, 1.3): the official profile URLs of the brand, for example LinkedIn, Clutch or Google Maps. Use the same URLs as the `sameAs` list of the Organization JSON-LD of the home page: the hub `ai-readiness-check` compares them. Each one is an absolute http(s) URL.
+- `description` (optional, 1.3): one or two sentences about the brand, 300 characters at most. The hub judge uses it to tell the brand from another company with the same name.
+- Only `brand` has `profiles` and `description`. A competitor has only `names` and `domains`.
+- The hub never sends the brand data to an AI engine with a prompt: that would change the answers that it measures.
 - The key of a prompt is its name in the reports. `country` (ISO 3166-1 alpha-2) is the user location for the AI engines. `language` is a label of the report only.
 - An unknown key is an error. Check the config with `assertAiVisibilityConfig()`.
 - Without prompts, the hub makes no AI visibility run for the site.
@@ -244,6 +253,14 @@ The package serves the key file at the site root: `GET /{key}.txt` (`text/plain`
 
 - The site must serve `/{key}.txt` from Laravel. A web server rule that answers every `*.txt` file from the disk hides the route.
 - A static IndexNow key file of 0.x in `public/` can stay or go: the hub uses only the key of the token.
+
+## Upgrade from 1.2 to 1.3
+
+Version 1.3 adds the optional keys `profiles` and `description` to `seo-mcp.ai_visibility.brand` (see [AI visibility](#ai-visibility)). Nothing else changes.
+
+1. Update the package first: `composer require isapp/laravel-seo-mcp:^1.3`. Version 1.2 refuses an unknown key, so `project` gives 500 when the config has the new keys before the update.
+2. Add `profiles` and `description` to `seo-mcp.ai_visibility.brand`. Check the config with `assertAiVisibilityConfig()`.
+3. Deploy. The hub page of the site shows the protocol `1.3` after "Check again".
 
 ## Upgrade from 1.1 to 1.2
 
@@ -261,7 +278,7 @@ Version 1.1 adds the routes `render-batch`, `link-status`, `sitemap`, `pages`, `
 
 Steps:
 
-1. Update the package: `composer require isapp/laravel-seo-mcp:^1.1` (or `^1.2`).
+1. Update the package: `composer require isapp/laravel-seo-mcp:^1.1` (or a later minor version, for example `^1.3`).
 2. A project with its own `SitemapProvider`: add `url()`.
 3. Optional: add the keyword markets of the site to `seo-mcp.markets` and the AI visibility data to `seo-mcp.ai_visibility` (publish the config again, or add the keys to the published file).
 4. Deploy and run your contract tests.
@@ -286,7 +303,7 @@ Added: `PromptProvider`, the contract API and `SEO_MCP_TOKEN`.
 
 Steps:
 
-1. Update the package: `composer require isapp/laravel-seo-mcp:^1.2`. A project with its own `SitemapProvider` also adds `url()` (see [Upgrade from 1.0 to 1.1](#upgrade-from-10-to-11)).
+1. Update the package: `composer require isapp/laravel-seo-mcp:^1.3`. A project with its own `SitemapProvider` also adds `url()` (see [Upgrade from 1.0 to 1.1](#upgrade-from-10-to-11)).
 2. Remove the package server route, the removed middleware and the removed commands from the project.
 3. Remove the removed env keys and the published `config/seo-mcp.php`, or publish the config again.
 4. Move the prompts of the project to `resources/seo-mcp/prompts`, or bind your own `PromptProvider`.

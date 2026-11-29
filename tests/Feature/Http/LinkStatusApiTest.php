@@ -47,7 +47,7 @@ class LinkStatusApiTest extends TestCase
         $this->assertSame('https://example.test/new', $response->json('results.1.location'));
         $this->assertSame('URL is not on this site: https://evil.test/ok', $response->json('results.5.message'));
         $this->assertStringNotContainsString('secret SQL', (string) $response->getContent());
-        $response->assertHeader('X-SeoMcp-Protocol', '1.2');
+        $response->assertHeader('X-SeoMcp-Protocol', '1.3');
     }
 
     public function test_the_internal_request_does_not_come_from_the_loopback_address(): void

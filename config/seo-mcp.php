@@ -79,13 +79,25 @@ return [
     |
     | "brand" and each entry of "competitors" have "names" and "domains". A
     | name counts as a whole word. A domain also counts for its subdomains.
+    | Put the other spellings of the brand in "names" too.
+    | Only "brand" has "profiles" and "description" (optional). "profiles"
+    | are the official profile URLs of the brand (the "sameAs" list of its
+    | Organization JSON-LD): ai-readiness-check compares them with the home
+    | page. "description" is one or two sentences (300 characters at most):
+    | it helps the hub tell the brand from another company with the same
+    | name. The hub never sends them to an AI engine with a prompt.
     | "prompts" are buying questions. The key of a prompt is its name in the
     | reports. "country" (ISO 3166-1 alpha-2) is the user location for the AI
     | engines. "language" is a label of the report only.
     |
     | Example:
     |
-    | 'brand' => ['names' => ['ISAPP'], 'domains' => ['isapp.be']],
+    | 'brand' => [
+    |     'names' => ['ISAPP'],
+    |     'domains' => ['isapp.be'],
+    |     'profiles' => ['https://www.linkedin.com/company/isapp'],
+    |     'description' => 'Web agency in Ghent that builds Laravel sites.',
+    | ],
     | 'competitors' => [['names' => ['Other Agency'], 'domains' => ['other.be']]],
     | 'prompts' => [
     |     'web-agency-nl' => ['prompt' => 'Welk webbureau in Gent maakt een Laravel-site?', 'language' => 'nl', 'country' => 'BE'],
@@ -94,7 +106,7 @@ return [
     */
 
     'ai_visibility' => [
-        'brand' => ['names' => [], 'domains' => []],
+        'brand' => ['names' => [], 'domains' => [], 'profiles' => [], 'description' => null],
         'competitors' => [],
         'prompts' => [],
     ],
