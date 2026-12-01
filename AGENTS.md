@@ -11,7 +11,7 @@ The hub sends the token of `seo-mcp.token` (`SEO_MCP_TOKEN`) in the `X-SeoMcp-To
 The package has five data contracts. The project supplies its sitemap, content and HTML through `SitemapProvider`, `ContentProvider` and `HtmlRenderer`.
 `LocaleProvider` gives the site locales and `PromptProvider` gives the project prompts. Both are always bound. The defaults are `ConfigLocaleProvider` and `DirectoryPromptProvider`.
 On a Statamic 6 site, the Statamic driver in `src/Statamic` binds the contracts. A project binding wins.
-The package has no MCP server, no tools, no commands and no keys of external services. Version 0.x had them.
+The package has no MCP server, no tools, no commands and no keys of external services.
 The package has no project-specific code and no project-specific defaults.
 
 ## Layout
@@ -87,7 +87,7 @@ The package test case calls `Http::preventStrayRequests()`. A test must fake eve
   - a config key or an env variable that is removed or renamed;
   - a higher floor for PHP or Laravel.
 - Each PR with a change that users can see adds a line to `## [Unreleased]` in `CHANGELOG.md`.
-- The projects install the package from the private GitHub repository as a VCS repository. There is no Packagist release.
+- The projects install the package from the public GitHub repository as a VCS repository. There is no Packagist release.
 
 Make a release in this order:
 

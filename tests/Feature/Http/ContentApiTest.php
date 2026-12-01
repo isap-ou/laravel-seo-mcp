@@ -24,8 +24,8 @@ use Isapp\SeoMcp\Tests\TestCase;
 use Mockery;
 
 /**
- * The routes sitemap, pages and page of the contract API. The tests come from the tools get-sitemap, list-pages and
- * get-page-content of the package 0.x (commit 05b77ee): the hub now calls these routes.
+ * The routes sitemap, pages and page of the contract API. The hub tools get-sitemap, list-pages and get-page-content
+ * call these routes.
  */
 class ContentApiTest extends TestCase
 {

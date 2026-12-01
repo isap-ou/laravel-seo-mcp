@@ -14,7 +14,7 @@ The package gives your Laravel project:
 - A Statamic 6 driver. On a Statamic 6 site, the driver binds the contracts by itself. See [Statamic 6](#statamic-6).
 - A contract test kit. Your tests check your own implementations with it. See [Testing your implementation](#testing-your-implementation).
 
-The package has no MCP server, no tools and no API keys of external services. Version 0.x had them. See [Upgrade from 0.x](#upgrade-from-0x).
+The package has no MCP server, no tools and no API keys of external services.
 
 ## Requirements
 
@@ -25,8 +25,8 @@ The package has no MCP server, no tools and no API keys of external services. Ve
 
 ## Installation
 
-The package is in a private GitHub repository. It is not on Packagist.
-Composer reads it as a VCS repository.
+The package is in a public GitHub repository. It is not on Packagist.
+Composer reads it as a VCS repository. Composer needs no GitHub token for it.
 
 1. Add the repository to the `composer.json` of the project:
 
@@ -41,15 +41,7 @@ Composer reads it as a VCS repository.
     }
     ```
 
-2. Give Composer a GitHub token that can read the repository. Use a fine-grained token with read access to the contents of `isap-ou/laravel-seo-mcp`:
-
-    ```bash
-    composer config --global github-oauth.github.com <token>
-    ```
-
-    On a server or in CI, set the token in the `COMPOSER_AUTH` environment variable or in an `auth.json` file that is not in git.
-
-3. Install the package:
+2. Install the package:
 
     ```bash
     composer require isapp/laravel-seo-mcp:^1.3
@@ -252,7 +244,6 @@ The hub sends the changed pages of the site to IndexNow every day, when the supe
 The package serves the key file at the site root: `GET /{key}.txt` (`text/plain`, no protocol header). The key is HMAC-SHA256 of the text `indexnow` with `SEO_MCP_TOKEN` as the key: 64 lower case hex characters. The hub computes the same key from the same token, so the project sets nothing. The route has no token check, because the search engines read it. A new token gives a new key at once, also with a cached route file: the package compares the key with the token at each request.
 
 - The site must serve `/{key}.txt` from Laravel. A web server rule that answers every `*.txt` file from the disk hides the route.
-- A static IndexNow key file of 0.x in `public/` can stay or go: the hub uses only the key of the token.
 
 ## Upgrade from 1.2 to 1.3
 
@@ -282,33 +273,6 @@ Steps:
 2. A project with its own `SitemapProvider`: add `url()`.
 3. Optional: add the keyword markets of the site to `seo-mcp.markets` and the AI visibility data to `seo-mcp.ai_visibility` (publish the config again, or add the keys to the published file).
 4. Deploy and run your contract tests.
-
-## Upgrade from 0.x
-
-Version 1.0 moves the MCP server and all tools to the SEO MCP Hub. The project keeps only its data.
-
-Removed:
-
-- The MCP server class `Isapp\SeoMcp\Server` and all tools. Remove the package server from `routes/ai.php`. If the project has its own MCP server with project tools, it stays.
-- The middleware aliases `seo-mcp.auth` (basic auth) and `seo-mcp.bearer` (tokens and OAuth), the `AccessGate` contract, the Filament and Statamic gates and the Statamic permission `use seo mcp`. A project route that used `seo-mcp.auth` needs its own auth middleware.
-- The commands `seo-mcp:indexing-notify`, `seo-mcp:indexnow-notify`, `seo-mcp:ai-visibility-run`, `seo-mcp:token-issue`, `seo-mcp:token-list` and `seo-mcp:token-revoke`. Remove them from the scheduler and the deploy script.
-  The hub sends the IndexNow notifications from 1.2 on (see [IndexNow](#indexnow)), and the sitemap submit and the Indexing API notifications for job posting and livestream pages from its phase 3 on. The super admin turns them on for each site. The hub runs the weekly AI visibility run from 1.1 on (see [AI visibility](#ai-visibility)). The hub does not import the AI visibility history of 0.x.
-- The config keys `markets` (version 1.1 adds a new `markets` key with another shape, see [Keyword markets](#keyword-markets)), `geo_targets`, `gsc`, `google`, `google_ads`, `bing`, `pagespeed`, `dataforseo`, `crux`, `indexnow`, `site_audit`, `ai_referrals`, `ai_visibility` (version 1.1 adds a new `ai_visibility` key with another shape, see [AI visibility](#ai-visibility): keep only `brand`, `competitors` and `prompts`, and remove the other 0.x sub-keys, for example the engines, the judge and the history, or `project` gives 500), `ai_readiness`, `cloudflare`, `auth`, `tokens` and `oauth`, and their env keys (for example `GSC_SITE_URL`, `GOOGLE_API_CREDENTIALS_JSON`, `MCP_BASIC_AUTH_USER`). The hub keeps the credentials now.
-- The view `seo-mcp::oauth.authorize` and the Passport migration for Statamic user ids.
-- The dependencies `laravel/mcp`, `google/apiclient` and `google/apiclient-services`.
-
-Kept without a change: the DTOs, `ContentProvider`, `HtmlRenderer`, `LocaleProvider`, the Statamic driver contracts and the test kit. `SitemapProvider` gets the method `url()` in 1.1: see [Upgrade from 1.0 to 1.1](#upgrade-from-10-to-11).
-
-Added: `PromptProvider`, the contract API and `SEO_MCP_TOKEN`.
-
-Steps:
-
-1. Update the package: `composer require isapp/laravel-seo-mcp:^1.3`. A project with its own `SitemapProvider` also adds `url()` (see [Upgrade from 1.0 to 1.1](#upgrade-from-10-to-11)).
-2. Remove the package server route, the removed middleware and the removed commands from the project.
-3. Remove the removed env keys and the published `config/seo-mcp.php`, or publish the config again.
-4. Move the prompts of the project to `resources/seo-mcp/prompts`, or bind your own `PromptProvider`.
-5. Connect the site to the hub. See [Connect the site to the hub](#connect-the-site-to-the-hub).
-6. Run your contract tests. See [Testing your implementation](#testing-your-implementation).
 
 ## Contracts
 

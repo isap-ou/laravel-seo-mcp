@@ -7,5 +7,5 @@
 - The package gives the contracts. The project adapts to them. Do not ask the package for config that fits one project. Write the project logic in the project implementation of the contract.
 - On a Statamic 6 site, a driver in the package binds `ContentProvider`, `HtmlRenderer`, `LocaleProvider` and, with a supported sitemap addon, `SitemapProvider`. A project binding wins. The same rule is true for the driver: bind your own `EntryLocaleResolver`, `EntryContentExtractor` or `SeoResolver` for the structure of the site.
 - `seo-mcp.markets` gives the keyword markets of the site to the hub. `SitemapProvider::url()` gives the public URL of the sitemap file.
-- Always activate the `seo-mcp-development` skill when you implement or bind one of the data contracts, set the keyword markets, connect the site to the hub, upgrade from 0.x or from 1.0 to 1.1, or test the contracts with `AssertsSeoMcpContracts`.
+- Always activate the `seo-mcp-development` skill when you implement or bind one of the data contracts, set the keyword markets, connect the site to the hub, upgrade to a new minor version, or test the contracts with `AssertsSeoMcpContracts`.
 - If the skill is unavailable, read `vendor/isapp/laravel-seo-mcp/resources/boost/skills/seo-mcp-development/SKILL.md` before you make changes.
