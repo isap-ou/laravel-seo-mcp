@@ -1,6 +1,6 @@
 ---
 name: seo-mcp-development
-description: "Use when working in a Laravel project that uses isapp/laravel-seo-mcp, the site connector of the SEO MCP Hub. Trigger when the request mentions the SEO MCP Hub, the site connector, SEO_MCP_TOKEN, the /seo-mcp contract API, or the SitemapProvider, ContentProvider, HtmlRenderer, LocaleProvider, PromptProvider, PageContent, SitemapEntry, RenderedHtml, Prompt, BlockRole, Market, assertMarketsConfig, assertAiVisibilityConfig or AssertsSeoMcpContracts names, or the seo-mcp.markets or seo-mcp.ai_visibility config. Also trigger for the Statamic 6 driver: EntryLocaleResolver, EntryContentExtractor, FieldtypeContentExtractor or SeoResolver. Tasks include implementing and binding the data contracts, building page content DTOs without a locale fallback, adapting the Statamic driver to a site, serving the project prompts, connecting the site to the hub, upgrading from 0.x and testing the contracts with the test kit."
+description: "Use when working in a Laravel project that uses isapp/laravel-seo-mcp, the site connector of the SEO MCP Hub. Trigger when the request mentions the SEO MCP Hub, the site connector, SEO_MCP_TOKEN, the /seo-mcp contract API, or the SitemapProvider, ContentProvider, HtmlRenderer, LocaleProvider, PromptProvider, PageContent, SitemapEntry, RenderedHtml, Prompt, BlockRole, Market, assertMarketsConfig, assertAiVisibilityConfig or AssertsSeoMcpContracts names, or the seo-mcp.markets or seo-mcp.ai_visibility config. Also trigger for the Statamic 6 driver: EntryLocaleResolver, EntryContentExtractor, FieldtypeContentExtractor or SeoResolver. Tasks include implementing and binding the data contracts, building page content DTOs without a locale fallback, adapting the Statamic driver to a site, serving the project prompts, connecting the site to the hub, upgrading to a new minor version and testing the contracts with the test kit."
 ---
 
 # Laravel SEO MCP Development
@@ -17,7 +17,6 @@ Use this skill when you do one of these:
 - Write a contract test with the `AssertsSeoMcpContracts` trait.
 - Change `config/seo-mcp.php`: locales, keyword markets, AI visibility data, prompts, roles or the Statamic render.
 - Adapt the Statamic 6 driver to a site: bind an `EntryLocaleResolver`, an `EntryContentExtractor` or a `SeoResolver`.
-- Upgrade a project from 0.x. Version 0.x had an MCP server, tools and commands in the package. Version 1.0 has none of them.
 - Upgrade a project from 1.0 to 1.1: a custom `SitemapProvider` adds `url()`; the keyword markets go in `seo-mcp.markets`; the brand, the competitors and the AI visibility prompts go in `seo-mcp.ai_visibility`.
 - Upgrade a project from 1.1 to 1.2: only the package update. Version 1.2 serves the IndexNow key file `/{key}.txt` (the key derives from `SEO_MCP_TOKEN`). Check that no web server rule answers `*.txt` from the disk before Laravel.
 - Upgrade a project from 1.2 to 1.3: update the package first, then add the optional keys `profiles` and `description` to `seo-mcp.ai_visibility.brand`. Version 1.2 refuses an unknown key.
@@ -494,7 +493,7 @@ The contract API gives these answers. The hub shows the message in the tool erro
 | 501 `ContentProvider is not bound. Bind an implementation in your service provider.` | The project has no `ContentProvider`. | Bind the class in a service provider. |
 | 501 `The entry source needs Statamic 6, but the Statamic driver is not active on this site.` | `entry-source` on a site without Statamic. | None: the route is for Statamic sites only. |
 | 500 `seo-mcp.markets is invalid: ...` | A market in `seo-mcp.markets` has no countries, a country in lower case or a bad override. | Fix the market. `assertMarketsConfig()` names it. |
-| 500 `seo-mcp.ai_visibility is invalid: ...` | `seo-mcp.ai_visibility` has an unknown key (for example a 0.x sub-key), a part that is not an array, an empty prompt, a prompt key longer than 255 characters, a prompt longer than 10 000 characters, a country that is not ISO 3166-1 alpha-2 or a language label longer than 35 characters. | Fix the config. `assertAiVisibilityConfig()` names the place. |
+| 500 `seo-mcp.ai_visibility is invalid: ...` | `seo-mcp.ai_visibility` has an unknown key, a part that is not an array, an empty prompt, a prompt key longer than 255 characters, a prompt longer than 10 000 characters, a country that is not ISO 3166-1 alpha-2 or a language label longer than 35 characters. | Fix the config. `assertAiVisibilityConfig()` names the place. |
 | 422 `The selected ref.locale is invalid.` | The ref has a locale that is not a site locale from `LocaleProvider`. The comparison is exact: `NL` is not `nl`. | Use a site locale. |
 | 500 `HtmlRenderer returned an invalid result: <messages>` | A `RenderedHtml` failed validation. | Fix the result. Read `references/contracts.md`. |
 | 404 `Prompt not found: <name>` | `PromptProvider::find()` returned `null`. | Add the prompt file, or fix the name. |

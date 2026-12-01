@@ -8,7 +8,7 @@ use Isapp\SeoMcp\Support\SiteUrl;
 
 /**
  * Reads the AI visibility data of the site from "seo-mcp.ai_visibility": the brand, the competitors and the prompts.
- * The key of a prompt is the key of its entry. A country is turned to upper case, as in package 0.x. An unknown key is
+ * The key of a prompt is the key of its entry. A country is turned to upper case. An unknown key is
  * an error: a typo would else drop a value without a word. Only the brand accepts "profiles" and "description".
  */
 class ConfigAiVisibility

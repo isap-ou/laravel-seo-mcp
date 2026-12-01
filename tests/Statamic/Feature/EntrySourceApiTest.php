@@ -6,8 +6,7 @@ use Illuminate\Testing\TestResponse;
 use Isapp\SeoMcp\Tests\Statamic\StatamicTestCase;
 
 /**
- * GET /seo-mcp/entry-source with the Statamic driver. The tests come from the tool get-entry-source of the package 0.x
- * (commit 05b77ee): the hub now calls this route.
+ * GET /seo-mcp/entry-source with the Statamic driver. The hub tool get-entry-source calls this route.
  */
 class EntrySourceApiTest extends StatamicTestCase
 {
