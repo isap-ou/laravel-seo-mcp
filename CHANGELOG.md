@@ -7,6 +7,10 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-08
+
+Version 1.4 supports Sitemapamic 4 and needs PHP 8.3 or higher. A project on PHP 8.2 stays on 1.3.
+
 ### Added
 
 - Support for `mitydigital/sitemapamic` 4. The adapter reads the sources of the addon in the same way as the addon sitemap builder. Version 3.5 stays supported.
@@ -74,7 +78,8 @@ The project keeps only its data.
 - The `PromptProvider` contract with the DTOs `PromptSummary` and `Prompt`. The default `DirectoryPromptProvider` reads the `*.md` files of `seo-mcp.prompts.path` (default `resources/seo-mcp/prompts`).
 - The test kit method `assertPromptContract()`.
 
-[Unreleased]: https://github.com/isap-ou/laravel-seo-mcp/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/isap-ou/laravel-seo-mcp/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/isap-ou/laravel-seo-mcp/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/isap-ou/laravel-seo-mcp/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/isap-ou/laravel-seo-mcp/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/isap-ou/laravel-seo-mcp/compare/v1.0.0...v1.1.0
