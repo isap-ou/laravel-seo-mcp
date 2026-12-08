@@ -346,7 +346,7 @@ Rules for a driver part:
 
 ### Sitemap and render
 
-- The driver supports `pecotamic/sitemap` and `mitydigital/sitemapamic`. When one of them is installed, the driver binds its adapter as `SitemapProvider`. With no addon or both addons, the project binds its own `SitemapProvider`.
+- The driver supports `pecotamic/sitemap` and `mitydigital/sitemapamic` (version 3.5 or 4). When one of them is installed, the driver binds its adapter as `SitemapProvider`. With no addon or both addons, the project binds its own `SitemapProvider`.
 - The adapters read the live data of the addon builder, not the cached `sitemap.xml` of the addon. The two can differ until the addon clears its cache.
 - `StatamicHtmlRenderer` renders in the PHP process without the HTTP kernel. The `statamic.web` middleware does not run. Thus the static cache writes no page.
 - Each render starts with new scoped instances. Bind a page accumulator (a JSON-LD collector, for example) with `$this->app->scoped()`, not `singleton()`. Put a singleton that keeps page state (for example the `artesaos/seotools` bindings) in `seo-mcp.statamic.render.forget_instances`. Without this, a render of many pages gives page N the state of page N-1.

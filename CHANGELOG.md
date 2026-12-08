@@ -7,8 +7,17 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Support for `mitydigital/sitemapamic` 4. The adapter reads the sources of the addon in the same way as the addon sitemap builder. Version 3.5 stays supported.
+
+### Fixed
+
+- A Sitemapamic URL without `lastmod` gives `lastModified = null`. Before, it gave the current time.
+
 ### Changed
 
+- The package needs PHP 8.3 or higher. PHP 8.2 is not supported. Sitemapamic 4 uses PHP 8.3 syntax. A project on PHP 8.2 stays on 1.3.
 - The GitHub repository is public. Composer needs no GitHub token to install the package. The `vcs` repository entry in `composer.json` stays, because the package is not on Packagist.
 
 ## [1.3.0] - 2026-11-28
