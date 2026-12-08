@@ -605,7 +605,7 @@ The driver `LocaleProvider` reads the locales of the bound resolver. Thus the co
 
 ### Sitemap
 
-The driver supports two sitemap addons: `pecotamic/sitemap` and `mitydigital/sitemapamic`.
+The driver supports two sitemap addons: `pecotamic/sitemap` and `mitydigital/sitemapamic` (version 3.5 or 4).
 
 - When one of the two addons is installed, the driver binds its adapter as `SitemapProvider`.
 - When no addon or both addons are installed, the driver binds no `SitemapProvider`. Then the hub tools that need the sitemap return an error. The project binds its own `SitemapProvider`.
@@ -613,6 +613,7 @@ The driver supports two sitemap addons: `pecotamic/sitemap` and `mitydigital/sit
 The adapter runs the builder of the addon one time for each Statamic site.
 It reads the live data of the builder, not the cached `sitemap.xml` of the addon.
 The addon can serve `sitemap.xml` from its cache. Then the two can differ until the addon clears its cache.
+With Sitemapamic 4, the adapter resolves the sources of each site and reads their URLs, as the addon builder does. It writes no sitemap file and no cache.
 
 - The adapter finds the entry at each URL. The URL of an entry gets a `ref`. This also works for structured and mounted collections.
 - Another URL, for example a term URL, has `ref = null`.

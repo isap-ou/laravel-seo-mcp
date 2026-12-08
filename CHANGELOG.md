@@ -7,6 +7,14 @@ This project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Support for `mitydigital/sitemapamic` 4. The adapter reads the sources of the addon in the same way as the addon sitemap builder. Version 3.5 stays supported.
+
+### Fixed
+
+- A Sitemapamic URL without `lastmod` gives `lastModified = null`. Before, it gave the current time.
+
 ### Changed
 
 - The GitHub repository is public. Composer needs no GitHub token to install the package. The `vcs` repository entry in `composer.json` stays, because the package is not on Packagist.
