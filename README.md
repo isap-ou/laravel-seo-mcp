@@ -18,7 +18,7 @@ The package has no MCP server, no tools and no API keys of external services.
 
 ## Requirements
 
-- PHP 8.2 or higher.
+- PHP 8.3 or higher.
 - Laravel 12 (from 12.41.1) or Laravel 13.
 - For the Statamic driver only: Statamic 6 (`statamic/cms` 6.x). The package does not require Statamic.
 - The site must be on the public internet over HTTPS. The hub cannot call a developer machine. Use a tunnel or a staging server.

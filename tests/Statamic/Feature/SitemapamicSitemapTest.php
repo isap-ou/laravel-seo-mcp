@@ -17,7 +17,7 @@ class SitemapamicSitemapTest extends StatamicTestCase
     /**
      * Load the addon service provider, as Laravel package discovery does in a project.
      *
-     * Version 4 needs it: the provider loads the addon config and binds DynamicRoutes as a singleton.
+     * Version 4 needs it: the provider binds DynamicRoutes as a singleton.
      *
      * @return array<int, class-string>
      */
@@ -27,6 +27,21 @@ class SitemapamicSitemapTest extends StatamicTestCase
             ...parent::getPackageProviders($app),
             SitemapamicServiceProvider::class,
         ];
+    }
+
+    /**
+     * Load the config file of the addon, as the addon service provider does in a project.
+     *
+     * The provider loads the file only when the Statamic addon manifest lists the addon.
+     * The Testbench app has no composer/installed.json, so its manifest is empty.
+     * Version 4 needs the config: it reads the field names in sitemapamic.mappings.
+     */
+    protected function defineEnvironment($app): void
+    {
+        parent::defineEnvironment($app);
+
+        $provider = (new \ReflectionClass(SitemapamicServiceProvider::class))->getFileName();
+        $app['config']->set('sitemapamic', require \dirname((string) $provider, 2).'/config/sitemapamic.php');
     }
 
     public function test_sitemapamic_entries_with_alternates(): void

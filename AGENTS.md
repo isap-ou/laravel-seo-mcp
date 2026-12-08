@@ -53,7 +53,7 @@ The package groups the code by domain. The namespace follows the path: `src/Cont
 - **The contract is public.** The hub reads the JSON of the contract API. A change of a route, a DTO property, a JSON key or an answer status is a change of the contract. Update `references/contracts.md` with it. A breaking change needs a new major protocol version in `AddProtocolHeaders::PROTOCOL` and a new major package version.
 - **Exceptions.** An exception class has no custom static methods and no constants. Build the message where you throw the exception.
 - **Iterables.** A contract result can be a generator with repeated keys. Read it with `foreach` or `iterator_to_array($it, false)`. Never use `collect($it)` or `iterator_to_array($it)` with keys. Repeated keys silently drop items.
-- **PHP 8.2.** The floor is PHP 8.2. Do not use PHP 8.3+ syntax: no typed class constants, no `#[\Override]`, no `json_validate()`. The tests must parse on PHP 8.2.
+- **PHP 8.3.** The floor is PHP 8.3. Do not use PHP 8.4+ syntax: no property hooks, no asymmetric visibility, no `new Foo()->bar()` without parentheses, no `array_find()`. The tests must parse on PHP 8.3.
 - **No project defaults.** Do not add a default that belongs to one project. Examples are a project domain or a fixed list of locales.
 - **Contracts, not structure config.** The package gives correct contracts. The project adapts to them: it binds its own implementation. Do not add config or code for the data structure of one site. Each special case makes the package harder to change. An adapter for a vendor package is allowed, because it is not project code.
 - **The Statamic driver follows the same rule.** The driver code and config never name a set handle, a field handle or a collection name of one site. A site adapts through its own `EntryLocaleResolver`, `EntryContentExtractor` or `SeoResolver`. The sitemap adapters are vendor adapters.
@@ -81,6 +81,8 @@ The package test case calls `Http::preventStrayRequests()`. A test must fake eve
 - The package uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A version is an annotated git tag `vX.Y.Z`. `composer.json` has no `version` key.
 - From 1.0.0, a breaking change needs a major version. Owner exception (2026-11-23): version 1.1.0 adds the method
   `SitemapProvider::url()` as a minor version, because isapp.be was the only project with its own `SitemapProvider`.
+  Owner exception (2026-12-08): version 1.4.0 raises the PHP floor from 8.2 to 8.3 as a minor version.
+  Sitemapamic 4 uses PHP 8.3 syntax. Composer does not install 1.4.0 on PHP 8.2, so such a project stays on 1.3.
   These changes are breaking:
   - a change of a contract method or a DTO property;
   - a contract API route, a request key or an answer key that is removed, renamed or changes its meaning;
